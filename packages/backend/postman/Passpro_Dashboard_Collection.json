@@ -1,0 +1,84 @@
+{
+	"info": {
+		"name": "Passpro Dashboard API",
+		"description": "Dashboard endpoints for Passpro admin panel - Real-time statistics and analytics",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Get Dashboard Statistics",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_access_token}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/dashboard/stats",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"dashboard",
+						"stats"
+					]
+				},
+				"description": "Get comprehensive dashboard statistics including:\n- User statistics (total, attendees, organizers, admins, new today/week)\n- Event statistics (total, published, draft, cancelled, completed, new today/week)\n- Ticket statistics (total sold, quantity, sold today/week)\n- Revenue statistics (total, today, this week, this month)\n- Transaction statistics\n- Category count\n- Recent activity (last 10 ticket purchases)\n- Top events by ticket sales\n- Revenue chart data (last 7 days)\n\n**Note:** Requires admin authentication token."
+			},
+			"response": []
+		},
+		{
+			"name": "Subscribe to Real-time Updates",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{admin_access_token}}",
+						"type": "text"
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{base_url}}/api/v1/dashboard/realtime",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"dashboard",
+						"realtime"
+					]
+				},
+				"description": "Subscribe to real-time dashboard updates via WebSocket.\n\n**Note:** This endpoint confirms subscription. Actual real-time updates are sent via Socket.io events:\n- `dashboard:ticket_purchased` - When a ticket is purchased\n- `dashboard:event_created` - When a new event is created\n- `dashboard:user_registered` - When a new user registers\n\nTo receive updates, connect to the Socket.io server and join the 'admin' room:\n```javascript\nsocket.emit('join:admin');\nsocket.on('dashboard:ticket_purchased', (data) => {\n  // Handle ticket purchase update\n});\n```\n\n**Note:** Requires admin authentication token."
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000",
+			"type": "string"
+		},
+		{
+			"key": "admin_access_token",
+			"value": "",
+			"type": "string"
+		}
+	]
+}
+

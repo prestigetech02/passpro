@@ -1,0 +1,112 @@
+name: mobile_app
+description: Passpro mobile app for event attendees
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # State Management
+  flutter_riverpod: ^2.4.9
+  riverpod_annotation: ^2.3.3
+  
+  # Networking
+  http: ^1.1.0
+  dio: ^5.4.0
+  socket_io_client: ^2.0.3+1
+  
+  # Authentication
+  flutter_secure_storage: ^9.0.0
+  jwt_decoder: ^2.0.1
+  local_auth: ^2.3.0
+  otp: ^3.0.2
+  
+  # UI
+  cupertino_icons: ^1.0.6
+  google_fonts: ^6.3.3
+  cached_network_image: ^3.3.0
+  shimmer: ^3.0.0
+  flutter_slidable: ^3.0.1
+  confetti: ^0.7.0
+  
+  # Location
+  geolocator: ^10.1.0
+  geocoding: ^2.1.1
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  
+  # QR Code
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^3.5.2
+  
+  # Payments
+  flutterwave_standard: ^1.0.0
+  
+  # Image Picker
+  image_picker: ^1.0.5
+  
+  # App Info
+  package_info_plus: ^4.2.0
+  
+  # Date/Time
+  intl: ^0.18.1
+  table_calendar: ^3.0.9
+  
+  # Local Storage
+  shared_preferences: ^2.2.2
+  
+  # Push Notifications
+  firebase_core: ^2.24.2
+  firebase_messaging: ^14.7.10
+  
+  # OAuth
+  google_sign_in: ^6.1.6
+  # sign_in_with_apple: ^5.0.0  # Removed - incompatible with current Flutter version
+  
+  # Utilities
+  url_launcher: ^6.3.2
+  share_plus: ^7.2.1
+  connectivity_plus: ^5.0.2
+  widgets_to_image: ^1.0.0
+  path_provider: ^2.1.1
+  path: ^1.9.1
+  crypto: ^3.0.3
+  webview_flutter: ^4.4.2
+  permission_handler: ^11.0.1
+  flutter_contacts: ^1.1.7
+  open_file: ^3.3.2
+  dtd: ^4.0.0
+  flutter_lints: ^6.0.0
+  json_rpc_2: ^4.0.0
+  stack_trace: ^1.12.1
+  web: ^1.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  build_runner: ^2.4.7
+  riverpod_generator: ^2.3.9
+  json_serializable: ^6.7.1
+  json_annotation: ^4.8.1
+  flutter_launcher_icons: ^0.13.1
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/icons/
+
+# App Icon Configuration
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/logo-icon-launcher.png" # Padded version (50% scale)
+  min_sdk_android: 21 # android min sdk min:16, default 21
+  adaptive_icon_background: "#FFFFFF" # android adaptive icon background color
+  adaptive_icon_foreground: "assets/images/logo-icon-launcher.png" # android adaptive icon foreground image
+

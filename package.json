@@ -1,0 +1,30 @@
+{
+  "name": "passpro",
+  "version": "1.0.0",
+  "description": "Event ticketing platform - Full stack monorepo",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "install:all": "npm install && npm run install:backend && npm run install:admin && npm run install:mobile && npm run install:verifier && npm run install:shared",
+    "install:backend": "cd packages/backend && npm install",
+    "install:admin": "cd packages/admin-frontend && npm install",
+    "install:mobile": "cd packages/mobile-app && flutter pub get",
+    "install:verifier": "cd packages/verifier-app && flutter pub get",
+    "install:shared": "cd packages/shared && npm install",
+    "dev:backend": "cd packages/backend && npm run dev",
+    "dev:admin": "cd packages/admin-frontend && npm run dev",
+    "build:backend": "cd packages/backend && npm run build",
+    "build:admin": "cd packages/admin-frontend && npm run build",
+    "test:backend": "cd packages/backend && npm test",
+    "test:admin": "cd packages/admin-frontend && npm test"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "author": "",
+  "license": "ISC"
+}
+

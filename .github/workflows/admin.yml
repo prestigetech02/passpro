@@ -1,0 +1,74 @@
+name: Admin Frontend CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'packages/admin-frontend/**'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'packages/admin-frontend/**'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: packages/admin-frontend/package-lock.json
+      
+      - name: Install dependencies
+        run: |
+          cd packages/admin-frontend
+          npm ci
+      
+      - name: Run linter
+        run: |
+          cd packages/admin-frontend
+          npm run lint
+      
+      - name: Type check
+        run: |
+          cd packages/admin-frontend
+          npm run type-check
+      
+      - name: Build
+        run: |
+          cd packages/admin-frontend
+          npm run build
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
+
+  deploy-dev:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Deploy to development
+        run: |
+          echo "Deploy admin frontend to development"
+          # Add deployment steps here
+
+  deploy-prod:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Deploy to production
+        run: |
+          echo "Deploy admin frontend to production"
+          # Add deployment steps here
+

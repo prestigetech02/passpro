@@ -1,0 +1,62 @@
+{
+  "project_info": {
+    "project_number": "394894907056",
+    "project_id": "passpro-app",
+    "storage_bucket": "passpro-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:394894907056:android:e61924e3c52bf6c7988d75",
+        "android_client_info": {
+          "package_name": "com.passpro.mobileapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "394894907056-l489v3v03ggl36rh7mjvoorbbeau8rc6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.passpro.mobileapp",
+            "certificate_hash": "92b55cb71d8d6edd5f5a4d3f34038383b7f860e5"
+          }
+        },
+        {
+          "client_id": "394894907056-skc0lifbt5lacji7vgqma2a79in5c5tv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.passpro.mobileapp",
+            "certificate_hash": "8685dc25fb141843d6aab1b007b7fa7b4005667f"
+          }
+        },
+        {
+          "client_id": "394894907056-4tu0b8jn8bj5niqdu15trohbuovm8643.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC29BeYgqLWQ-sAmswQ0Ad0Ih5pv2scjWE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "394894907056-4tu0b8jn8bj5niqdu15trohbuovm8643.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "394894907056-hce8u477b19q9r06amndkpc23a9i1n2l.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.passpro.mobileapp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

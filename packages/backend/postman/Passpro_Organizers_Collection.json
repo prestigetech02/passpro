@@ -1,0 +1,67 @@
+{
+	"info": {
+		"_postman_id": "organizers-collection",
+		"name": "Passpro - Organizers",
+		"description": "API collection for organizer management and profiles",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Get Top Organizers",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/v1/organizers/top?limit=10",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"organizers",
+						"top"
+					],
+					"query": [
+						{
+							"key": "limit",
+							"value": "10",
+							"description": "Number of organizers to return (default: 10)"
+						}
+					]
+				},
+				"description": "Get top organizers ranked by ticket sales, revenue, and event count (public endpoint)"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Organizer by ID",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/v1/organizers/:id",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"organizers",
+						":id"
+					],
+					"variable": [
+						{
+							"key": "id",
+							"value": "organizer-id-here",
+							"description": "Organizer user ID"
+						}
+					]
+				},
+				"description": "Get organizer details including profile info, stats, and all published events (public endpoint)"
+			},
+			"response": []
+		}
+	]
+}
+

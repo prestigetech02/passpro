@@ -1,0 +1,322 @@
+{
+	"info": {
+		"name": "Passpro Booking System API",
+		"description": "API endpoints for ticket booking system - Get tickets, book tickets, confirm bookings, and manage user bookings",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Tickets",
+			"item": [
+				{
+					"name": "Get Event Tickets",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/tickets/event/:eventId",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"tickets",
+								"event",
+								":eventId"
+							],
+							"variable": [
+								{
+									"key": "eventId",
+									"value": "",
+									"description": "Event ID"
+								}
+							]
+						},
+						"description": "Get all available tickets for a specific event. Use this before booking to see available ticket types and prices."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Ticket by ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/tickets/:ticketId",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"tickets",
+								":ticketId"
+							],
+							"variable": [
+								{
+									"key": "ticketId",
+									"value": "",
+									"description": "Ticket ID"
+								}
+							]
+						},
+						"description": "Get detailed information about a specific ticket, including availability status."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Bookings",
+			"item": [
+				{
+					"name": "Book Tickets",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"event_id\": \"evt-001\",\n  \"ticket_selections\": [\n    {\n      \"ticket_id\": \"ticket-id-1\",\n      \"quantity\": 2\n    },\n    {\n      \"ticket_id\": \"ticket-id-2\",\n      \"quantity\": 1\n    }\n  ],\n  \"payment_provider\": \"paystack\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/bookings",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"bookings"
+							]
+						},
+						"description": "Book tickets for an event. This endpoint:\n- Validates ticket availability\n- Creates ticket purchases (pending status)\n- Initializes payment with selected provider\n- Returns payment URL for user to complete payment\n\n**Request Body:**\n- `event_id` (required): UUID of the event\n- `ticket_selections` (required): Array of ticket selections\n  - `ticket_id` (required): UUID of the ticket type\n  - `quantity` (required): Number of tickets (must be > 0)\n- `payment_provider` (optional): 'paystack' or 'flutterwave' (default: 'paystack')\n\n**Response includes:**\n- `booking_id`: Transaction ID\n- `transaction_reference`: Payment reference\n- `payment.authorization_url`: URL to complete payment\n- `tickets`: Array of booked tickets with details\n- `total_amount`: Total cost\n\n**Note:** After payment is completed, call the confirm booking endpoint or use the payment webhook."
+					},
+					"response": []
+				},
+				{
+					"name": "Confirm Booking",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"transaction_reference\": \"TXN-1234567890-ABCDEFGH\",\n  \"payment_status\": \"success\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/bookings/confirm",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"bookings",
+								"confirm"
+							]
+						},
+						"description": "Confirm booking after payment is completed. This endpoint:\n- Updates transaction status\n- Updates ticket purchases to 'paid'\n- Decreases available ticket count\n- Generates QR codes for tickets\n\n**Request Body:**\n- `transaction_reference` (required): Reference from booking response\n- `payment_status` (optional): 'success', 'failed', or 'pending'\n\n**Note:** This is typically called by payment provider webhooks, but can also be called manually for testing.\n\n**Response includes:**\n- `transaction_id`: Transaction ID\n- `purchases`: Array of confirmed purchases with QR codes"
+					},
+					"response": []
+				},
+				{
+					"name": "Get My Bookings",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/bookings",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"bookings"
+							]
+						},
+						"description": "Get all bookings for the authenticated user. Returns:\n- All ticket purchases with status\n- Event details for each booking\n- Ticket type information\n- QR codes (if payment completed)\n- Transaction details"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Booking by ID",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/bookings/:bookingId",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"bookings",
+								":bookingId"
+							],
+							"variable": [
+								{
+									"key": "bookingId",
+									"value": "",
+									"description": "Booking/Purchase ID"
+								}
+							]
+						},
+						"description": "Get detailed information about a specific booking. Includes:\n- Purchase details (quantity, amount, status)\n- Transaction information\n- Event details (title, date, venue, location)\n- Ticket details (type, price, description)\n- QR code (if payment completed)\n\n**Note:** Users can only view their own bookings (unless admin)."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Payment Integration",
+			"item": [
+				{
+					"name": "Initialize Payment (Alternative)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 50000,\n  \"email\": \"user@example.com\",\n  \"eventId\": \"evt-001\",\n  \"ticketSelections\": [\n    {\n      \"ticketId\": \"ticket-id-1\",\n      \"quantity\": 2\n    }\n  ],\n  \"provider\": \"paystack\",\n  \"currency\": \"NGN\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/initialize",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"initialize"
+							]
+						},
+						"description": "Alternative payment initialization endpoint. Note: The booking endpoint handles this automatically, but this can be used for direct payment initialization if needed."
+					},
+					"response": []
+				},
+				{
+					"name": "Verify Payment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"provider\": \"paystack\",\n  \"transactionIdOrReference\": \"TXN-1234567890-ABCDEFGH\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/payments/verify",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"verify"
+							]
+						},
+						"description": "Verify payment status with payment provider. Can be used to check payment status before confirming booking."
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:3000",
+			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string",
+			"description": "User access token (required for authenticated endpoints)"
+		}
+	]
+}
+

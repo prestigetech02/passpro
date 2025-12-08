@@ -1,0 +1,112 @@
+name: Mobile Apps CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'packages/mobile-app/**'
+      - 'packages/verifier-app/**'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'packages/mobile-app/**'
+      - 'packages/verifier-app/**'
+
+jobs:
+  test-mobile:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.16.0'
+          channel: 'stable'
+      
+      - name: Install dependencies
+        run: |
+          cd packages/mobile-app
+          flutter pub get
+      
+      - name: Analyze code
+        run: |
+          cd packages/mobile-app
+          flutter analyze
+      
+      - name: Run tests
+        run: |
+          cd packages/mobile-app
+          flutter test
+
+  test-verifier:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.16.0'
+          channel: 'stable'
+      
+      - name: Install dependencies
+        run: |
+          cd packages/verifier-app
+          flutter pub get
+      
+      - name: Analyze code
+        run: |
+          cd packages/verifier-app
+          flutter analyze
+      
+      - name: Run tests
+        run: |
+          cd packages/verifier-app
+          flutter test
+
+  build-mobile:
+    needs: test-mobile
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.16.0'
+          channel: 'stable'
+      
+      - name: Build APK
+        run: |
+          cd packages/mobile-app
+          flutter build apk --release
+      
+      - name: Build iOS (if needed)
+        run: |
+          cd packages/mobile-app
+          flutter build ios --release --no-codesign
+
+  build-verifier:
+    needs: test-verifier
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.16.0'
+          channel: 'stable'
+      
+      - name: Build APK
+        run: |
+          cd packages/verifier-app
+          flutter build apk --release
+
