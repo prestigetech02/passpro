@@ -5,6 +5,7 @@ node_modules/
 .pub/
 build/
 .dart_tool/
+**/firebase-adminsdk*.json
 
 # Environment variables
 .env
