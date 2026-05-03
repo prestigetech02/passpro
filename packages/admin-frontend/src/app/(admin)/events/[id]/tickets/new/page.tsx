@@ -41,11 +41,22 @@ const ticketSchema = z.object({
 
 type TicketFormData = z.infer<typeof ticketSchema>;
 
+interface CreatedTicket {
+  id: string;
+  type_name: string;
+  price: number;
+  quantity: number | null;
+  description?: string;
+  is_group_ticket: boolean;
+  group_size: number | null;
+}
+
 export default function AddTicketPage() {
   const params = useParams();
   const router = useRouter();
   const queryClient = useQueryClient();
   const eventId = params.id as string;
+  const [createdTickets, setCreatedTickets] = useState<CreatedTicket[]>([]);
   const [addAnother, setAddAnother] = useState(false);
 
   // Fetch event details
@@ -94,14 +105,29 @@ export default function AddTicketPage() {
       return response.data;
     },
     {
-      onSuccess: () => {
+      onSuccess: (response, variables) => {
         queryClient.invalidateQueries(['event-tickets', eventId]);
         queryClient.invalidateQueries(['event', eventId]);
-        if (!addAnother) {
-          router.push(`/events/${eventId}`);
-        } else {
+        
+        // Add created ticket to the list
+        const newTicket: CreatedTicket = {
+          id: response.data.id,
+          type_name: variables.type_name,
+          price: parseFloat(variables.price),
+          quantity: variables.quantity && variables.quantity.trim() !== '' ? parseInt(variables.quantity) : null,
+          description: variables.description || undefined,
+          is_group_ticket: variables.is_group_ticket || false,
+          group_size: variables.is_group_ticket && variables.group_size ? parseInt(variables.group_size) : null,
+        };
+        
+        if (addAnother) {
+          // Add to created tickets list and reset form
+          setCreatedTickets((prev) => [...prev, newTicket]);
           reset();
           setAddAnother(false);
+        } else {
+          // Navigate away if finishing
+          router.push(`/events/${eventId}`);
         }
       },
     }
@@ -174,6 +200,47 @@ export default function AddTicketPage() {
                 This event already has {existingTickets.length} ticket type(s). You can add more below.
               </p>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Created Tickets Cards */}
+      {createdTickets.length > 0 && (
+        <div className="mb-6">
+          <h3 className="text-sm font-medium text-gray-700 mb-3">
+            Tickets Created ({createdTickets.length})
+          </h3>
+          <div className="flex gap-4 overflow-x-auto pb-2">
+            {createdTickets.map((ticket) => (
+              <div
+                key={ticket.id}
+                className="flex-shrink-0 w-80 bg-white border border-gray-200 rounded-lg p-4 shadow-sm"
+              >
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex-1">
+                    <h4 className="font-semibold text-gray-900">{ticket.type_name}</h4>
+                    <p className="text-lg font-bold text-passpro-orange-500 mt-1">
+                      ₦{ticket.price.toLocaleString('en-NG', { minimumFractionDigits: 2 })}
+                    </p>
+                  </div>
+                  <div className="ml-2">
+                    {ticket.is_group_ticket && (
+                      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                        Group ({ticket.group_size} people)
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-2 space-y-1">
+                  <p className="text-xs text-gray-600">
+                    Quantity: {ticket.quantity === null ? 'Unlimited' : ticket.quantity}
+                  </p>
+                  {ticket.description && (
+                    <p className="text-xs text-gray-500 line-clamp-2">{ticket.description}</p>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -378,7 +445,7 @@ export default function AddTicketPage() {
             onClick={() => router.push(`/events/${eventId}`)}
             className="px-6 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
           >
-            Skip for Now
+            {createdTickets.length > 0 ? 'Finish' : 'Skip for Now'}
           </button>
           <button
             type="button"
@@ -386,7 +453,7 @@ export default function AddTicketPage() {
             disabled={createMutation.isLoading}
             className="px-6 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Add Another Ticket
+            {createMutation.isLoading ? 'Adding...' : 'Add Another Ticket'}
           </button>
           <button
             type="submit"

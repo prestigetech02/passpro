@@ -206,37 +206,29 @@ class EventCommunityCard extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         // Join Button
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: onJoinTap,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primaryColor,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+        TextButton(
+          onPressed: onJoinTap,
+          style: TextButton.styleFrom(
+            foregroundColor: AppTheme.primaryColor,
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.group_add_rounded,
+                size: 18,
+                color: AppTheme.primaryColor,
               ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.group_add_rounded,
-                  size: 18,
-                  color: Colors.white,
+              const SizedBox(width: 8),
+              Text(
+                'Join Community',
+                style: AppTheme.bodyMedium.copyWith(
+                  color: AppTheme.primaryColor,
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  'Join Community',
-                  style: AppTheme.bodyMedium.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ],

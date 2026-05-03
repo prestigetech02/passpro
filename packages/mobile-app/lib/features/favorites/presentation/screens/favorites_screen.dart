@@ -1,56 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/core/services/bookmark_service.dart';
+import 'package:mobile_app/core/providers/favorites_provider.dart';
 import 'package:mobile_app/core/utils/event_mapper.dart';
 import 'package:mobile_app/features/events/presentation/screens/event_details_screen.dart';
 import 'package:mobile_app/shared/widgets/minimal_toast.dart';
 import 'package:mobile_app/shared/widgets/event_image.dart';
+import 'package:mobile_app/shared/widgets/favorites_skeleton_loader.dart';
 import 'package:intl/intl.dart';
 
-class FavoritesScreen extends StatefulWidget {
+class FavoritesScreen extends ConsumerStatefulWidget {
   const FavoritesScreen({super.key});
 
   @override
-  State<FavoritesScreen> createState() => _FavoritesScreenState();
+  ConsumerState<FavoritesScreen> createState() => _FavoritesScreenState();
 }
 
-class _FavoritesScreenState extends State<FavoritesScreen> {
+class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   final BookmarkService _bookmarkService = BookmarkService();
-  List<Map<String, dynamic>> _favoriteEvents = [];
-  bool _isLoading = true;
-  String? _error;
+  bool _hasLoaded = false;
 
   @override
   void initState() {
     super.initState();
-    _loadBookmarkedEvents();
-  }
-
-  Future<void> _loadBookmarkedEvents() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-
-    try {
-      final events = await _bookmarkService.getBookmarkedEvents();
-      setState(() {
-        _favoriteEvents = events.map((event) => EventMapper.mapToUpcomingEvent(event)).toList();
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() {
-        _error = e.toString();
-        _isLoading = false;
-      });
-    }
   }
 
   void _handleBookmarkToggle(String eventId) {
     // Instantly remove from UI
-    setState(() {
-      _favoriteEvents.removeWhere((event) => event['id'] == eventId);
-    });
+    ref.read(favoritesProvider.notifier).removeFavorite(eventId);
 
     // Show minimal toast
     MinimalToast.showSuccess(
@@ -62,7 +40,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     // Remove bookmark on backend (fire and forget)
     _bookmarkService.removeBookmark(eventId).catchError((e) {
       // Reload on error
-      _loadBookmarkedEvents();
+      ref.read(favoritesProvider.notifier).loadFavorites(forceRefresh: true);
       
       if (mounted) {
         MinimalToast.showError(
@@ -76,6 +54,19 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final favoritesState = ref.watch(favoritesProvider);
+    final favoritesNotifier = ref.read(favoritesProvider.notifier);
+
+    // Load favorites on first build
+    if (!_hasLoaded) {
+      _hasLoaded = true;
+      Future.microtask(() {
+        if (mounted) {
+          favoritesNotifier.loadFavorites();
+        }
+      });
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       appBar: AppBar(
@@ -97,12 +88,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         titleSpacing: 0,
       ),
       body: RefreshIndicator(
-        onRefresh: _loadBookmarkedEvents,
-        child: _isLoading
-            ? const Center(
-                child: CircularProgressIndicator(),
-              )
-            : _error != null
+        onRefresh: () => favoritesNotifier.refreshFavorites(),
+        child: favoritesState.isLoading && favoritesState.favoriteEvents.isEmpty
+            ? const FavoritesSkeletonLoader()
+            : favoritesState.error != null && favoritesState.favoriteEvents.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -121,7 +110,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          _error!,
+                          favoritesState.error!,
                           style: AppTheme.bodyMedium.copyWith(
                             color: AppTheme.textSecondary.withOpacity(0.7),
                           ),
@@ -129,13 +118,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton(
-                          onPressed: _loadBookmarkedEvents,
+                          onPressed: () => favoritesNotifier.loadFavorites(forceRefresh: true),
                           child: const Text('Retry'),
                         ),
                       ],
                     ),
                   )
-                : _favoriteEvents.isEmpty
+                : favoritesState.favoriteEvents.isEmpty
                     ? Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -164,63 +153,84 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                       )
                     : ListView.builder(
                         padding: const EdgeInsets.all(16),
-                        itemCount: _favoriteEvents.length,
+                        itemCount: favoritesState.favoriteEvents.length,
                         itemBuilder: (context, index) {
-                          final event = _favoriteEvents[index];
-                          final startDate = event['startDate'] as DateTime;
-                          final endDate = event['endDate'] as DateTime? ?? startDate.add(const Duration(hours: 4));
+                          final event = favoritesState.favoriteEvents[index];
+                          
+                          // Safely extract and convert all fields
+                          final startDateValue = event['startDate'];
+                          final startDate = startDateValue is DateTime 
+                              ? startDateValue 
+                              : (startDateValue != null 
+                                  ? DateTime.tryParse(startDateValue.toString()) 
+                                  : null) ?? DateTime.now();
+                          
+                          final endDateValue = event['endDate'];
+                          final endDate = endDateValue is DateTime
+                              ? endDateValue
+                              : (endDateValue != null
+                                  ? DateTime.tryParse(endDateValue.toString())
+                                  : null) ?? startDate.add(const Duration(hours: 4));
+                          
+                          // Helper function to safely get String values
+                          String safeString(dynamic value, [String defaultValue = '']) {
+                            if (value == null) return defaultValue;
+                            if (value is String) return value;
+                            return value.toString();
+                          }
                           
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 16),
                             child: _FavoriteEventCard(
-                              id: event['id'] as String,
-                              title: event['title'] as String,
-                              coverImageUrl: event['coverImageUrl'] as String,
+                              id: safeString(event['id']),
+                              title: safeString(event['title'], 'Event'),
+                              coverImageUrl: safeString(event['coverImageUrl']),
                               startDate: startDate,
-                              venue: event['venue'] as String,
-                              city: event['city'] as String,
+                              venue: safeString(event['venue']),
+                              city: safeString(event['city']),
                               onTap: () {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
                                     builder: (context) => EventDetailsScreen(
-                                      eventId: event['id'] as String,
-                                      title: event['title'] as String,
-                                      coverImageUrl: event['coverImageUrl'] as String,
+                                      eventId: safeString(event['id']),
+                                      title: safeString(event['title'], 'Event'),
+                                      coverImageUrl: safeString(event['coverImageUrl']),
                                       startDate: startDate,
                                       endDate: endDate,
-                                      venue: event['venue'] as String,
-                                      address: (event['address'] as String?) ?? '',
-                                      city: event['city'] as String,
-                                      state: (event['state'] as String?) ?? '',
-                                      country: (event['country'] as String?) ?? '',
-                                      latitude: (event['latitude'] != null)
-                                          ? (event['latitude'] is num
-                                              ? (event['latitude'] as num).toDouble()
-                                              : double.tryParse(event['latitude'].toString()))
+                                      venue: safeString(event['venue']),
+                                      address: safeString(event['address']),
+                                      city: safeString(event['city']),
+                                      state: safeString(event['state']),
+                                      country: safeString(event['country']),
+                                      latitude: EventMapper.parseCoordinate(event['latitude']),
+                                      longitude: EventMapper.parseCoordinate(event['longitude']),
+                                      organizerId: safeString(event['organizerId']),
+                                      organizerName: safeString(event['organizerName'], 'Event Organizer'),
+                                      organizerAvatarUrl: event['organizerAvatarUrl']?.toString(),
+                                      categoryName: safeString(event['categoryName']),
+                                      description: safeString(event['description'], 'Join us for an amazing event experience!'),
+                                      attendeeCount: (event['attendeeCount'] is int) 
+                                          ? (event['attendeeCount'] as int)
+                                          : (event['attendeeCount'] is num)
+                                              ? (event['attendeeCount'] as num).toInt()
+                                              : int.tryParse(event['attendeeCount']?.toString() ?? '0') ?? 0,
+                                      attendeeAvatars: (event['attendeeAvatars'] is List)
+                                          ? (event['attendeeAvatars'] as List).map((e) => e?.toString() ?? '').where((e) => e.isNotEmpty).toList().cast<String>()
                                           : null,
-                                      longitude: (event['longitude'] != null)
-                                          ? (event['longitude'] is num
-                                              ? (event['longitude'] as num).toDouble()
-                                              : double.tryParse(event['longitude'].toString()))
-                                          : null,
-                                      organizerId: (event['organizerId'] as String?) ?? '',
-                                      organizerName: (event['organizerName'] as String?) ?? 'Event Organizer',
-                                      organizerAvatarUrl: event['organizerAvatarUrl'] as String?,
-                                      categoryName: (event['categoryName'] as String?) ?? '',
-                                      description: (event['description'] as String?) ?? 'Join us for an amazing event experience!',
-                                      attendeeCount: (event['attendeeCount'] as int?) ?? 0,
-                                      attendeeAvatars: event['attendeeAvatars'] as List<String>?,
                                       isBookmarked: true,
                                     ),
                                   ),
                                 ).then((_) {
                                   // Refresh favorites when returning from event details
-                                  _loadBookmarkedEvents();
+                                  favoritesNotifier.loadFavorites(forceRefresh: true);
                                 });
                               },
                               onBookmarkTap: () {
-                                _handleBookmarkToggle(event['id'] as String);
+                                final eventId = safeString(event['id']);
+                                if (eventId.isNotEmpty) {
+                                  _handleBookmarkToggle(eventId);
+                                }
                               },
                             ),
                           );

@@ -44,11 +44,10 @@ class PaymentService {
     required String transactionIdOrReference,
   }) async {
     try {
-      final response = await _apiClient.dio.post(
-        '/api/v1/payments/verify',
-        data: {
+      final response = await _apiClient.dio.get(
+        '/api/v1/payments/verify/$transactionIdOrReference',
+        queryParameters: {
           'provider': provider == PaymentProvider.flutterwave ? 'flutterwave' : 'paystack',
-          'transactionIdOrReference': transactionIdOrReference,
         },
       );
 

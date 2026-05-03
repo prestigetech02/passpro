@@ -9,45 +9,24 @@ class AboutScreen extends StatelessWidget {
     const String appVersion = '1.0.0';
     const String buildNumber = '1';
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFDFE),
-      body: Column(
-        children: [
-          // Header
-          Container(
-            padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 16,
-              left: 24,
-              right: 24,
-              bottom: 20,
-            ),
-            decoration: const BoxDecoration(
-              color: Color(0xFFFFE5D9), // Light peach/orange background
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(24),
-                bottomRight: Radius.circular(24),
-              ),
-            ),
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back),
-                  color: AppTheme.textPrimary,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                Text(
-                  'About',
-                  style: AppTheme.heading3.copyWith(
-                    color: AppTheme.textPrimary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'About',
+          style: AppTheme.heading3.copyWith(
+            color: AppTheme.textPrimary,
+            fontWeight: FontWeight.bold,
           ),
-          // Content
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 6, 24, 4),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
               child: Column(
                 children: [
                   // App Logo/Icon Section
@@ -245,9 +224,6 @@ class AboutScreen extends StatelessWidget {
                   const SizedBox(height: 24),
                 ],
               ),
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -66,16 +66,18 @@ export default function PromotionPlansPage() {
     'promotion-plans',
     async () => {
       const response = await api.get('/promotion-plans');
-      return response.data.data;
+      const data = response.data?.data;
+      // Ensure we always return an array
+      return Array.isArray(data) ? data : [];
     }
   );
 
   // Filter plans based on search
-  const filteredPlans = plans?.filter(
+  const filteredPlans = (Array.isArray(plans) ? plans : []).filter(
     (plan) =>
       plan.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       plan.description?.toLowerCase().includes(searchTerm.toLowerCase())
-  ) || [];
+  );
 
   // Create mutation
   const createMutation = useMutation(
@@ -210,10 +212,10 @@ export default function PromotionPlansPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-gray-600">Total Plans</p>
-                  <p className="text-3xl font-bold text-gray-900 mt-1">{plans?.length || 0}</p>
+                  <p className="text-[20px] font-bold text-gray-900 mt-1">{(Array.isArray(plans) ? plans : []).length}</p>
                 </div>
-                <div className="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center">
-                  <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                  <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
                   </svg>
                 </div>
@@ -223,12 +225,12 @@ export default function PromotionPlansPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-gray-600">Active Plans</p>
-                  <p className="text-3xl font-bold text-gray-900 mt-1">
-                    {plans?.filter((p) => p.is_active).length || 0}
+                  <p className="text-[20px] font-bold text-gray-900 mt-1">
+                    {(Array.isArray(plans) ? plans : []).filter((p) => p.is_active).length}
                   </p>
                 </div>
-                <div className="w-16 h-16 bg-green-100 rounded-lg flex items-center justify-center">
-                  <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                  <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
@@ -238,12 +240,12 @@ export default function PromotionPlansPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-gray-600">Inactive Plans</p>
-                  <p className="text-3xl font-bold text-gray-900 mt-1">
-                    {plans?.filter((p) => !p.is_active).length || 0}
+                  <p className="text-[20px] font-bold text-gray-900 mt-1">
+                    {(Array.isArray(plans) ? plans : []).filter((p) => !p.is_active).length}
                   </p>
                 </div>
-                <div className="w-16 h-16 bg-red-100 rounded-lg flex items-center justify-center">
-                  <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                  <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>

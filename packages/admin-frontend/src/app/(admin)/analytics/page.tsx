@@ -570,18 +570,18 @@ export default function AnalyticsPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="text-center">
                 <p className="text-sm text-gray-600 mb-2">Total Views</p>
-                <p className="text-3xl font-bold text-gray-900">{formatNumber(analytics.conversion.funnel.totalViews)}</p>
+                <p className="text-[20px] font-bold text-gray-900">{formatNumber(analytics.conversion.funnel.totalViews)}</p>
               </div>
               <div className="text-center">
                 <p className="text-sm text-gray-600 mb-2">Ticket Views</p>
-                <p className="text-3xl font-bold text-gray-900">{formatNumber(analytics.conversion.funnel.ticketViews)}</p>
+                <p className="text-[20px] font-bold text-gray-900">{formatNumber(analytics.conversion.funnel.ticketViews)}</p>
                 <p className="text-xs text-gray-500 mt-1">
                   {analytics.conversion.funnel.viewToTicketViewRate.toFixed(2)}% conversion
                 </p>
               </div>
               <div className="text-center">
                 <p className="text-sm text-gray-600 mb-2">Purchases</p>
-                <p className="text-3xl font-bold text-gray-900">{formatNumber(analytics.conversion.funnel.purchases)}</p>
+                <p className="text-[20px] font-bold text-gray-900">{formatNumber(analytics.conversion.funnel.purchases)}</p>
                 <p className="text-xs text-gray-500 mt-1">
                   {analytics.conversion.funnel.overallConversionRate.toFixed(2)}% overall rate
                 </p>

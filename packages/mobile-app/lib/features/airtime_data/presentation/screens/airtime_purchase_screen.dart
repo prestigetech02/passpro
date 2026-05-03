@@ -7,6 +7,9 @@ import 'package:mobile_app/core/services/wallet_service.dart';
 import 'package:mobile_app/core/providers/user_provider.dart';
 import 'package:mobile_app/shared/widgets/minimal_toast.dart';
 import 'package:mobile_app/shared/utils/number_formatter.dart';
+import 'package:mobile_app/core/services/transaction_pin_service.dart';
+import 'package:mobile_app/features/profile/presentation/screens/transaction_pin_setup_screen.dart';
+import 'package:mobile_app/features/profile/presentation/screens/transaction_pin_entry_screen.dart';
 import 'package:intl/intl.dart';
 
 class AirtimePurchaseScreen extends ConsumerStatefulWidget {
@@ -19,6 +22,7 @@ class AirtimePurchaseScreen extends ConsumerStatefulWidget {
 class _AirtimePurchaseScreenState extends ConsumerState<AirtimePurchaseScreen> {
   final AirtimeDataService _service = AirtimeDataService();
   final WalletService _walletService = WalletService();
+  final TransactionPinService _pinService = TransactionPinService();
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
   final _amountController = TextEditingController();
@@ -100,6 +104,78 @@ class _AirtimePurchaseScreenState extends ConsumerState<AirtimePurchaseScreen> {
     return NumberFormat('#,##0').format(amount);
   }
 
+  Future<bool> _verifyTransactionPin() async {
+    // Check if PIN is set
+    final isPinSet = await _pinService.isPinSet();
+    
+    if (!isPinSet) {
+      // Prompt user to set PIN
+      final shouldSetPin = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text('Transaction PIN Required'),
+          content: const Text(
+            'You need to set a transaction PIN to authorize airtime purchases. '
+            'This PIN will be required for all future transactions.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: AppTheme.textSecondary),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primaryColor,
+              ),
+              child: const Text('Set PIN'),
+            ),
+          ],
+        ),
+      );
+
+      if (shouldSetPin == true) {
+        // Navigate to PIN setup screen
+        final pinSet = await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const TransactionPinSetupScreen(),
+          ),
+        );
+
+        if (pinSet != true) {
+          // User didn't complete PIN setup
+          MinimalToast.showError(
+            context,
+            message: 'Transaction PIN is required to proceed',
+          );
+          return false;
+        }
+      } else {
+        // User cancelled
+        return false;
+      }
+    }
+
+    // Verify PIN
+    final pinVerified = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TransactionPinEntryScreen(
+          title: 'Authorize Airtime Purchase',
+          subtitle: 'Enter your transaction PIN to proceed',
+        ),
+      ),
+    );
+
+    return pinVerified == true;
+  }
+
   Future<void> _purchaseAirtime() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selectedNetwork == null) {
@@ -129,6 +205,15 @@ class _AirtimePurchaseScreenState extends ConsumerState<AirtimePurchaseScreen> {
           _isLoading = false;
         });
         return;
+      }
+
+      // Check and verify transaction PIN
+      final pinVerified = await _verifyTransactionPin();
+      if (!pinVerified) {
+        setState(() {
+          _isLoading = false;
+        });
+        return; // User cancelled or PIN verification failed
       }
 
       final result = await _service.purchaseAirtime(
@@ -234,8 +319,45 @@ class _AirtimePurchaseScreenState extends ConsumerState<AirtimePurchaseScreen> {
                       hintText: 'Choose network',
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide.none,
+                      ),
+                      errorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedErrorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide.none,
+                      ),
+                      filled: true,
+                      fillColor: AppTheme.surfaceColor,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
                       ),
                     ),
+                    isExpanded: false,
+                    isDense: true,
+                    menuMaxHeight: 300,
+                    dropdownColor: AppTheme.surfaceColor,
+                    borderRadius: BorderRadius.circular(8),
+                    elevation: 0,
+                    style: AppTheme.bodyMedium,
+                    icon: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: AppTheme.textSecondary,
+                      size: 24,
+                    ),
+                    iconEnabledColor: AppTheme.textSecondary,
+                    iconDisabledColor: AppTheme.textSecondary.withOpacity(0.3),
                     items: _networks.map((network) {
                       return DropdownMenuItem<String>(
                         value: network['code'] as String,
@@ -298,7 +420,26 @@ class _AirtimePurchaseScreenState extends ConsumerState<AirtimePurchaseScreen> {
                 prefixIcon: const Icon(Icons.phone),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
                 ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
+                errorBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
+                focusedErrorBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
+                filled: true,
+                fillColor: AppTheme.surfaceColor,
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
@@ -332,7 +473,26 @@ class _AirtimePurchaseScreenState extends ConsumerState<AirtimePurchaseScreen> {
                 prefixIcon: const Icon(Icons.currency_exchange),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
                 ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
+                errorBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
+                focusedErrorBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
+                filled: true,
+                fillColor: AppTheme.surfaceColor,
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {

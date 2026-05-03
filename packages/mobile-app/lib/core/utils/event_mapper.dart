@@ -1,27 +1,33 @@
 
+import 'image_url_helper.dart';
+
 /// Maps backend event data to UI format
 class EventMapper {
   /// Map backend event to UI format for upcoming events
   static Map<String, dynamic> mapToUpcomingEvent(Map<String, dynamic> backendEvent) {
     return {
-      'id': backendEvent['id'] ?? '',
-      'title': backendEvent['title'] ?? '',
-      'coverImageUrl': backendEvent['cover_image_url'] ?? '',
+      'id': backendEvent['id']?.toString() ?? '',
+      'title': backendEvent['title']?.toString() ?? '',
+      'coverImageUrl': ImageUrlHelper.normalizeImageUrl(backendEvent['cover_image_url']?.toString()) ?? '',
       'startDate': parseDateTime(backendEvent['start_date']),
       'endDate': parseDateTime(backendEvent['end_date']),
-      'venue': backendEvent['venue'] ?? '',
-      'address': backendEvent['location_address'] ?? '',
-      'city': backendEvent['location_city'] ?? '',
-      'state': backendEvent['location_state'] ?? '',
-      'country': backendEvent['location_country'] ?? '',
-      'organizerName': backendEvent['organizer_name'] ?? 'Event Organizer',
-      'organizerAvatarUrl': backendEvent['organizer_avatar'] ?? '',
-      'description': backendEvent['description'] ?? '',
+      'venue': backendEvent['venue']?.toString() ?? '',
+      'address': backendEvent['location_address']?.toString() ?? '',
+      'city': backendEvent['location_city']?.toString() ?? '',
+      'state': backendEvent['location_state']?.toString() ?? '',
+      'country': backendEvent['location_country']?.toString() ?? '',
+      'organizerId': backendEvent['organizer_id']?.toString() ?? '',
+      'organizerName': backendEvent['organizer_name']?.toString() ?? 'Event Organizer',
+      'organizerAvatarUrl': ImageUrlHelper.normalizeImageUrl(backendEvent['organizer_avatar']?.toString()) ?? '',
+      'categoryName': backendEvent['category_name']?.toString() ?? backendEvent['category']?.toString() ?? '',
+      'description': backendEvent['description']?.toString() ?? '',
+      'latitude': parseCoordinate(backendEvent['latitude']),
+      'longitude': parseCoordinate(backendEvent['longitude']),
       'attendeeCount': backendEvent['attendee_count'] ?? 0,
       'attendeeAvatars': _parseStringList(backendEvent['attendee_avatars']),
       'isBookmarked': backendEvent['is_bookmarked'] ?? false,
       'is_featured': _parseBoolean(backendEvent['is_featured']),
-      'status': backendEvent['status'] ?? 'draft',
+      'status': backendEvent['status']?.toString() ?? 'draft',
       'is_free': _parseBoolean(backendEvent['is_free'] ?? (backendEvent['min_price'] == null || backendEvent['min_price'] == 0)),
     };
   }
@@ -37,7 +43,7 @@ class EventMapper {
     return {
       'id': backendEvent['id'] ?? '',
       'title': backendEvent['title'] ?? '',
-      'coverImageUrl': backendEvent['cover_image_url'] ?? '',
+      'coverImageUrl': ImageUrlHelper.normalizeImageUrl(backendEvent['cover_image_url']?.toString()) ?? '',
       'location': location,
     };
   }
@@ -47,7 +53,7 @@ class EventMapper {
     return {
       'id': backendOrganizer['id'] ?? '',
       'name': backendOrganizer['name'] ?? '',
-      'avatarUrl': backendOrganizer['avatar'] ?? '',
+      'avatarUrl': ImageUrlHelper.normalizeImageUrl(backendOrganizer['avatar']?.toString()),
     };
   }
 

@@ -16,32 +16,9 @@ class MinimalToast {
 
     final safeArea = MediaQuery.of(context).padding;
 
-    // Calculate position based on preference
-    double? top;
-    double? bottom;
-    double? left;
-    double? right;
-
-    if (position == ToastPosition.topRight) {
-      top = safeArea.top + 16;
-      right = 16;
-      left = null;
-      bottom = null;
-    } else {
-      // Default bottom position
-      top = null;
-      bottom = safeArea.bottom + 50;
-      left = 20;
-      right = 20;
-    }
-
     overlayEntry = OverlayEntry(
-      builder: (context) => Positioned(
-        top: top,
-        bottom: bottom,
-        left: left,
-        right: right,
-        child: Material(
+      builder: (context) {
+        Widget toastWidget = Material(
           color: Colors.transparent,
           child: FadeTransition(
             opacity: Tween<double>(begin: 0.0, end: 1.0).animate(
@@ -76,8 +53,32 @@ class MinimalToast {
               ),
             ),
           ),
-        ),
-      ),
+        );
+
+        if (position == ToastPosition.topRight) {
+          return Positioned(
+            top: safeArea.top + 16,
+            right: 16,
+            child: toastWidget,
+          );
+        } else if (position == ToastPosition.center) {
+          return Positioned(
+            top: safeArea.top + 16,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: toastWidget,
+            ),
+          );
+        } else {
+          return Positioned(
+            bottom: safeArea.bottom + 50,
+            left: 20,
+            right: 20,
+            child: toastWidget,
+          );
+        }
+      },
     );
 
     overlay.insert(overlayEntry);
@@ -127,5 +128,6 @@ class MinimalToast {
 enum ToastPosition {
   bottom,
   topRight,
+  center,
 }
 

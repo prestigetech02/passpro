@@ -70,6 +70,37 @@ const eventSchema = z.object({
 
 type EventFormData = z.infer<typeof eventSchema>;
 
+// Country to States mapping - Only Nigeria, Ghana, South Africa, and Kenya
+const COUNTRY_STATES: Record<string, string[]> = {
+  'Nigeria': [
+    'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa',
+    'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti',
+    'Enugu', 'FCT', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina',
+    'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo',
+    'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'
+  ],
+  'Ghana': [
+    'Ashanti', 'Brong Ahafo', 'Central', 'Eastern', 'Greater Accra',
+    'Northern', 'Upper East', 'Upper West', 'Volta', 'Western'
+  ],
+  'South Africa': [
+    'Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo',
+    'Mpumalanga', 'Northern Cape', 'North West', 'Western Cape'
+  ],
+  'Kenya': [
+    'Baringo', 'Bomet', 'Bungoma', 'Busia', 'Elgeyo-Marakwet', 'Embu',
+    'Garissa', 'Homa Bay', 'Isiolo', 'Kajiado', 'Kakamega', 'Kericho',
+    'Kiambu', 'Kilifi', 'Kirinyaga', 'Kisii', 'Kisumu', 'Kitui', 'Kwale',
+    'Laikipia', 'Lamu', 'Machakos', 'Makueni', 'Mandera', 'Marsabit',
+    'Meru', 'Migori', 'Mombasa', 'Murang\'a', 'Nairobi', 'Nakuru',
+    'Nandi', 'Narok', 'Nyamira', 'Nyandarua', 'Nyeri', 'Samburu', 'Siaya',
+    'Taita-Taveta', 'Tana River', 'Tharaka-Nithi', 'Trans Nzoia', 'Turkana',
+    'Uasin Gishu', 'Vihiga', 'Wajir', 'West Pokot'
+  ],
+};
+
+const AVAILABLE_COUNTRIES = Object.keys(COUNTRY_STATES);
+
 export default function AddEventPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -560,35 +591,55 @@ export default function AddEventPage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  State <span className="text-red-500">*</span>
+                  Country <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="text"
-                  {...register('location_state')}
+                <select
+                  {...register('location_country')}
+                  onChange={(e) => {
+                    register('location_country').onChange(e);
+                    // Reset state when country changes
+                    setValue('location_state', '');
+                  }}
                   className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-passpro-orange-500 focus:border-transparent outline-none ${
-                    errors.location_state ? 'border-red-300' : 'border-gray-300'
+                    errors.location_country ? 'border-red-300' : 'border-gray-300'
                   }`}
-                  placeholder="State"
-                />
-                {errors.location_state && (
-                  <p className="mt-1 text-sm text-red-600">{errors.location_state.message}</p>
+                >
+                  <option value="">Select a country</option>
+                  {AVAILABLE_COUNTRIES.map((country) => (
+                    <option key={country} value={country}>
+                      {country}
+                    </option>
+                  ))}
+                </select>
+                {errors.location_country && (
+                  <p className="mt-1 text-sm text-red-600">{errors.location_country.message}</p>
                 )}
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Country <span className="text-red-500">*</span>
+                  State <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="text"
-                  {...register('location_country')}
+                <select
+                  {...register('location_state')}
+                  disabled={!watch('location_country') || !COUNTRY_STATES[watch('location_country')]}
                   className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-passpro-orange-500 focus:border-transparent outline-none ${
-                    errors.location_country ? 'border-red-300' : 'border-gray-300'
-                  }`}
-                  placeholder="Country"
-                />
-                {errors.location_country && (
-                  <p className="mt-1 text-sm text-red-600">{errors.location_country.message}</p>
+                    errors.location_state ? 'border-red-300' : 'border-gray-300'
+                  } ${!watch('location_country') || !COUNTRY_STATES[watch('location_country')] ? 'bg-gray-50 cursor-not-allowed' : ''}`}
+                >
+                  <option value="">
+                    {!watch('location_country') 
+                      ? 'Select country first' 
+                      : 'Select a state'}
+                  </option>
+                  {watch('location_country') && COUNTRY_STATES[watch('location_country')]?.map((state) => (
+                    <option key={state} value={state}>
+                      {state}
+                    </option>
+                  ))}
+                </select>
+                {errors.location_state && (
+                  <p className="mt-1 text-sm text-red-600">{errors.location_state.message}</p>
                 )}
               </div>
             </div>

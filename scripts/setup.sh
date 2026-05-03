@@ -8,23 +8,10 @@ echo "🚀 Setting up Passpro project..."
 echo "📦 Installing root dependencies..."
 npm install
 
-# Install backend dependencies
-echo "📦 Installing backend dependencies..."
-cd packages/backend
-npm install
-cd ../..
-
 # Install admin frontend dependencies
 echo "📦 Installing admin frontend dependencies..."
 cd packages/admin-frontend
 npm install
-cd ../..
-
-# Install shared package dependencies
-echo "📦 Installing shared package dependencies..."
-cd packages/shared
-npm install
-npm run build
 cd ../..
 
 # Install Flutter dependencies for mobile app

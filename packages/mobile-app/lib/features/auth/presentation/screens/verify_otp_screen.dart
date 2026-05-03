@@ -5,6 +5,7 @@ import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/core/constants/app_constants.dart';
 import 'package:mobile_app/features/auth/presentation/widgets/otp_input_field.dart';
 import 'package:mobile_app/shared/widgets/widgets.dart';
+import 'package:mobile_app/shared/widgets/minimal_toast.dart';
 import 'package:mobile_app/core/providers/api_client_provider.dart';
 import 'package:mobile_app/features/auth/presentation/screens/create_new_password_screen.dart';
 import 'package:mobile_app/features/auth/presentation/screens/login_screen.dart';
@@ -169,14 +170,10 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
           );
         }
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              response['message'] ?? 'Invalid OTP. Please try again.',
-            ),
-            backgroundColor: AppTheme.errorColor,
-            duration: const Duration(seconds: 3),
-          ),
+        MinimalToast.showError(
+          context,
+          message: response['message'] ?? 'Invalid OTP. Please try again.',
+          position: ToastPosition.center,
         );
         // Clear all fields
         for (var controller in _controllers) {
@@ -189,12 +186,10 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
         final errorMessage = e is String
             ? e
             : 'Network error. Please check your connection.';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: AppTheme.errorColor,
-            duration: const Duration(seconds: 3),
-          ),
+        MinimalToast.showError(
+          context,
+          message: errorMessage,
+          position: ToastPosition.center,
         );
       }
     } finally {
@@ -223,14 +218,10 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
       );
 
       if (response['success'] == true && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              response['message'] ?? 'OTP sent successfully',
-            ),
-            backgroundColor: AppTheme.successColor,
-            duration: const Duration(seconds: 2),
-          ),
+        MinimalToast.showSuccess(
+          context,
+          message: response['message'] ?? 'OTP sent successfully',
+          position: ToastPosition.center,
         );
         // Clear fields and restart timer
         for (var controller in _controllers) {
@@ -241,14 +232,10 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
         // Start 60 second cooldown after successful resend
         _startCooldown(60);
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              response['message'] ?? 'Failed to resend OTP',
-            ),
-            backgroundColor: AppTheme.errorColor,
-            duration: const Duration(seconds: 3),
-          ),
+        MinimalToast.showError(
+          context,
+          message: response['message'] ?? 'Failed to resend OTP',
+          position: ToastPosition.center,
         );
       }
     } on DioException catch (e) {
@@ -259,35 +246,23 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
           if (data is Map<String, dynamic> && data['cooldownRemaining'] != null) {
             final cooldown = data['cooldownRemaining'] as int;
             _startCooldown(cooldown);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  data['message'] ?? 'Please wait before requesting a new OTP',
-                ),
-                backgroundColor: AppTheme.errorColor,
-                duration: const Duration(seconds: 3),
-              ),
+            MinimalToast.showError(
+              context,
+              message: data['message'] ?? 'Please wait before requesting a new OTP',
+              position: ToastPosition.center,
             );
           } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  e.response?.data['message'] ?? 'Please wait before requesting a new OTP',
-                ),
-                backgroundColor: AppTheme.errorColor,
-                duration: const Duration(seconds: 3),
-              ),
+            MinimalToast.showError(
+              context,
+              message: e.response?.data['message'] ?? 'Please wait before requesting a new OTP',
+              position: ToastPosition.center,
             );
           }
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                e.response?.data['message'] ?? 'Network error. Please check your connection.',
-              ),
-              backgroundColor: AppTheme.errorColor,
-              duration: const Duration(seconds: 3),
-            ),
+          MinimalToast.showError(
+            context,
+            message: e.response?.data['message'] ?? 'Network error. Please check your connection.',
+            position: ToastPosition.center,
           );
         }
       }
@@ -296,12 +271,10 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
         final errorMessage = e is String
             ? e
             : 'Network error. Please check your connection.';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: AppTheme.errorColor,
-            duration: const Duration(seconds: 3),
-          ),
+        MinimalToast.showError(
+          context,
+          message: errorMessage,
+          position: ToastPosition.center,
         );
       }
     } finally {

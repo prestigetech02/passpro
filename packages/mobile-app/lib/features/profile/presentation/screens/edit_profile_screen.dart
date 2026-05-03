@@ -38,43 +38,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   List<String> _selectedInterests = [];
   List<Map<String, dynamic>> _availableCategories = [];
   
-  // Country to States mapping
+  // Country to States mapping - Only Nigeria, Ghana, South Africa, and Kenya
   final Map<String, List<String>> _countryStates = {
-    'United States': [
-      'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado',
-      'Connecticut', 'Delaware', 'Florida', 'Georgia', 'Hawaii', 'Idaho',
-      'Illinois', 'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana',
-      'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota',
-      'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada',
-      'New Hampshire', 'New Jersey', 'New Mexico', 'New York',
-      'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon',
-      'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota',
-      'Tennessee', 'Texas', 'Utah', 'Vermont', 'Virginia', 'Washington',
-      'West Virginia', 'Wisconsin', 'Wyoming'
-    ],
-    'Canada': [
-      'Alberta', 'British Columbia', 'Manitoba', 'New Brunswick',
-      'Newfoundland and Labrador', 'Northwest Territories', 'Nova Scotia',
-      'Nunavut', 'Ontario', 'Prince Edward Island', 'Quebec', 'Saskatchewan',
-      'Yukon'
-    ],
-    'United Kingdom': [
-      'England', 'Scotland', 'Wales', 'Northern Ireland'
-    ],
-    'Australia': [
-      'New South Wales', 'Victoria', 'Queensland', 'Western Australia',
-      'South Australia', 'Tasmania', 'Northern Territory', 'Australian Capital Territory'
-    ],
-    'India': [
-      'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
-      'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
-      'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya',
-      'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim',
-      'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand',
-      'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh',
-      'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir',
-      'Ladakh', 'Lakshadweep', 'Puducherry'
-    ],
     'Nigeria': [
       'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa',
       'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti',
@@ -82,13 +47,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo',
       'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'
     ],
-    'South Africa': [
-      'Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo',
-      'Mpumalanga', 'Northern Cape', 'North West', 'Western Cape'
-    ],
     'Ghana': [
       'Ashanti', 'Brong Ahafo', 'Central', 'Eastern', 'Greater Accra',
       'Northern', 'Upper East', 'Upper West', 'Volta', 'Western'
+    ],
+    'South Africa': [
+      'Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo',
+      'Mpumalanga', 'Northern Cape', 'North West', 'Western Cape'
     ],
     'Kenya': [
       'Baringo', 'Bomet', 'Bungoma', 'Busia', 'Elgeyo-Marakwet', 'Embu',
@@ -352,44 +317,23 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     final user = userState.user;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFDFE),
-      body: Column(
-        children: [
-          // Header
-          Container(
-            padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 16,
-              left: 24,
-              right: 24,
-              bottom: 20,
-            ),
-            decoration: const BoxDecoration(
-              color: Color(0xFFFFE5D9),
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(24),
-                bottomRight: Radius.circular(24),
-              ),
-            ),
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back),
-                  color: AppTheme.textPrimary,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                Text(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
                   'Edit Profile',
                   style: AppTheme.heading3.copyWith(
                     color: AppTheme.textPrimary,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-              ],
             ),
-          ),
-          // Form Content
-          Expanded(
-            child: SingleChildScrollView(
+      body: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Form(
                 key: _formKey,
@@ -424,8 +368,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                         child: ClipOval(
                                           child: AspectRatio(
                                             aspectRatio: 1.0,
-                                            child: Image.file(
-                                              _selectedImage!,
+                                              child: Image.file(
+                                                _selectedImage!,
                                               fit: BoxFit.cover,
                                               alignment: Alignment.center,
                                             ),
@@ -793,9 +737,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ],
                 ),
               ),
-            ),
-          ),
-        ],
       ),
     );
   }

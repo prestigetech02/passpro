@@ -354,7 +354,7 @@ export default function NotificationsPage() {
         <div className="grid grid-cols-1 md:grid-cols-5 gap-6 mb-6">
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <p className="text-sm font-medium text-gray-600">Total Notifications</p>
-            <p className="text-3xl font-bold text-gray-900 mt-1">
+            <p className="text-[20px] font-bold text-gray-900 mt-1">
               {statsLoading ? (
                 <span className="text-gray-400">Loading...</span>
               ) : (
@@ -364,7 +364,7 @@ export default function NotificationsPage() {
           </div>
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <p className="text-sm font-medium text-gray-600">Unread</p>
-            <p className="text-3xl font-bold text-gray-900 mt-1">
+            <p className="text-[20px] font-bold text-gray-900 mt-1">
               {statsLoading ? (
                 <span className="text-gray-400">Loading...</span>
               ) : (
@@ -374,7 +374,7 @@ export default function NotificationsPage() {
           </div>
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <p className="text-sm font-medium text-gray-600">Total Broadcasts</p>
-            <p className="text-3xl font-bold text-gray-900 mt-1">
+            <p className="text-[20px] font-bold text-gray-900 mt-1">
               {statsLoading ? (
                 <span className="text-gray-400">Loading...</span>
               ) : (
@@ -384,7 +384,7 @@ export default function NotificationsPage() {
           </div>
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <p className="text-sm font-medium text-gray-600">Completed</p>
-            <p className="text-3xl font-bold text-gray-900 mt-1">
+            <p className="text-[20px] font-bold text-gray-900 mt-1">
               {statsLoading ? (
                 <span className="text-gray-400">Loading...</span>
               ) : (
@@ -394,7 +394,7 @@ export default function NotificationsPage() {
           </div>
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <p className="text-sm font-medium text-gray-600">Total Recipients</p>
-            <p className="text-3xl font-bold text-gray-900 mt-1">
+            <p className="text-[20px] font-bold text-gray-900 mt-1">
               {statsLoading ? (
                 <span className="text-gray-400">Loading...</span>
               ) : (

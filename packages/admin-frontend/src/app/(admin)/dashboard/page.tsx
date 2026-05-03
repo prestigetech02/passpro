@@ -127,16 +127,16 @@ function DashboardContent() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Users</p>
-                <p className="text-3xl font-bold text-gray-900 mt-2">
+                <p className="text-[20px] font-bold text-gray-900 mt-2">
                   {stats.users.total.toLocaleString()}
                 </p>
                 <p className="text-xs text-gray-500 mt-2">
                   +{stats.users.newToday} today
                 </p>
               </div>
-              <div className="bg-blue-100 rounded-full p-3">
+              <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
                 <svg
-                  className="w-6 h-6 text-blue-600"
+                  className="w-5 h-5 text-blue-600"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -157,16 +157,16 @@ function DashboardContent() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Events</p>
-                <p className="text-3xl font-bold text-gray-900 mt-2">
+                <p className="text-[20px] font-bold text-gray-900 mt-2">
                   {stats.events.total.toLocaleString()}
                 </p>
                 <p className="text-xs text-gray-500 mt-2">
                   {stats.events.published} published
                 </p>
               </div>
-              <div className="bg-green-100 rounded-full p-3">
+              <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
                 <svg
-                  className="w-6 h-6 text-green-600"
+                  className="w-5 h-5 text-green-600"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -187,16 +187,16 @@ function DashboardContent() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Revenue</p>
-                <p className="text-3xl font-bold text-gray-900 mt-2">
+                <p className="text-[20px] font-bold text-gray-900 mt-2">
                   {formatCurrency(stats.revenue.total)}
                 </p>
                 <p className="text-xs text-gray-500 mt-2">
                   {formatCurrency(stats.revenue.today)} today
                 </p>
               </div>
-              <div className="bg-yellow-100 rounded-full p-3">
+              <div className="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center">
                 <svg
-                  className="w-6 h-6 text-yellow-600"
+                  className="w-5 h-5 text-yellow-600"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -217,16 +217,16 @@ function DashboardContent() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-600">Tickets Sold</p>
-                <p className="text-3xl font-bold text-gray-900 mt-2">
+                <p className="text-[20px] font-bold text-gray-900 mt-2">
                   {stats.tickets.totalSold.toLocaleString()}
                 </p>
                 <p className="text-xs text-gray-500 mt-2">
                   {stats.tickets.soldToday} today
                 </p>
               </div>
-              <div className="bg-purple-100 rounded-full p-3">
+              <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
                 <svg
-                  className="w-6 h-6 text-purple-600"
+                  className="w-5 h-5 text-purple-600"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"

@@ -23,7 +23,15 @@ class NotificationService {
       }
 
       final response = await _apiClient.get('/notifications', queryParameters: queryParams);
-      return response['data'] as Map<String, dynamic>;
+      // Laravel returns: { success: true, data: [...], pagination: {...} }
+      // Return the data as a map with notifications array
+      final notifications = response['data'] as List? ?? [];
+      final pagination = response['pagination'] as Map<String, dynamic>? ?? {};
+      
+      return {
+        'notifications': notifications,
+        'pagination': pagination,
+      };
     } catch (e) {
       throw Exception('Failed to get notifications: $e');
     }
@@ -33,7 +41,9 @@ class NotificationService {
   Future<int> getUnreadCount() async {
     try {
       final response = await _apiClient.get('/notifications/unread-count');
-      return (response['data'] as Map<String, dynamic>)['unreadCount'] as int;
+      // Laravel returns: { success: true, data: { unread_count: X } }
+      final data = response['data'] as Map<String, dynamic>? ?? {};
+      return (data['unread_count'] ?? data['unreadCount'] ?? 0) as int;
     } catch (e) {
       throw Exception('Failed to get unread count: $e');
     }

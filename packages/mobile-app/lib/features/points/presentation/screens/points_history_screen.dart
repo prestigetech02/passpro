@@ -141,9 +141,9 @@ class _PointsHistoryScreenState extends ConsumerState<PointsHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: AppTheme.surfaceColor,
       appBar: AppBar(
-        backgroundColor: AppTheme.backgroundColor,
+        backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
@@ -151,9 +151,11 @@ class _PointsHistoryScreenState extends ConsumerState<PointsHistoryScreen> {
         ),
         title: Text(
           'Points History',
-          style: AppTheme.heading3.copyWith(color: AppTheme.textPrimary),
+          style: AppTheme.heading3.copyWith(
+            color: AppTheme.textPrimary,
+            fontWeight: FontWeight.bold,
+          ),
         ),
-        centerTitle: false,
         actions: [
           PopupMenuButton<String>(
             icon: Icon(Icons.filter_list, color: AppTheme.textPrimary),
@@ -225,12 +227,8 @@ class _PointsHistoryScreenState extends ConsumerState<PointsHistoryScreen> {
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: AppTheme.getCardColor(context),
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppTheme.getBorderColor(context),
-                        width: 1,
-                      ),
                     ),
                     child: Row(
                       children: [
@@ -254,8 +252,9 @@ class _PointsHistoryScreenState extends ConsumerState<PointsHistoryScreen> {
                               Text(
                                 description,
                                 style: AppTheme.bodyLarge.copyWith(
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.normal,
                                   color: AppTheme.textPrimary,
+                                  fontSize: 14,
                                 ),
                               ),
                               const SizedBox(height: 4),

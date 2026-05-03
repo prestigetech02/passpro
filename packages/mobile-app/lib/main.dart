@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
-import 'package:mobile_app/core/providers/theme_provider.dart';
 import 'package:mobile_app/core/services/fcm_service.dart';
 import 'package:mobile_app/features/onboarding/presentation/screens/splash_screen.dart';
 import 'package:mobile_app/features/auth/presentation/screens/login_screen.dart';
@@ -41,17 +40,8 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     debugPrint('🚀 MyApp.build() called');
-    // Safely access theme provider with fallback
-    ThemeMode currentThemeMode;
-    try {
-      final themeState = ref.watch(themeProvider);
-      currentThemeMode = themeState.themeMode;
-      debugPrint('🚀 Theme mode: $currentThemeMode');
-    } catch (e) {
-      // Fallback to system theme if provider fails
-      debugPrint('Theme provider error: $e');
-      currentThemeMode = ThemeMode.system;
-    }
+    // Force light mode - dark mode disabled
+    ThemeMode currentThemeMode = ThemeMode.light;
     
     debugPrint('🚀 Creating MaterialApp with SplashScreen as home');
     return MaterialApp(

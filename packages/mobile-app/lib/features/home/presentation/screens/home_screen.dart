@@ -14,6 +14,7 @@ import 'package:mobile_app/features/events/presentation/widgets/popular_event_ca
 import 'package:mobile_app/features/events/presentation/screens/event_details_screen.dart';
 import 'package:mobile_app/features/organizers/presentation/widgets/organizer_card.dart';
 import 'package:mobile_app/features/organizers/presentation/screens/organizer_profile_screen.dart';
+import 'package:mobile_app/features/organizers/presentation/screens/top_organizers_screen.dart';
 import 'package:mobile_app/features/search/presentation/screens/search_screen.dart';
 import 'package:mobile_app/features/categories/presentation/screens/category_events_screen.dart';
 import 'package:mobile_app/features/categories/presentation/screens/all_categories_screen.dart';
@@ -130,6 +131,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with AutomaticKeepAlive
         statusBarIconBrightness: Brightness.light,
       ),
     );
+    
+    // Load data once on init
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadData();
+    });
   }
 
   @override
@@ -303,8 +309,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with AutomaticKeepAlive
   Widget build(BuildContext context) {
     super.build(context); // Required for AutomaticKeepAliveClientMixin
     
-    // Load data on first build
-    Future.microtask(() => _loadData());
+    // Don't load data here - it's already loaded in initState()
+    // This prevents repeated API calls on every rebuild
     
     // Get user name from auth state
     final authState = ref.watch(authProvider);
@@ -542,11 +548,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with AutomaticKeepAlive
           Expanded(
             child: RefreshIndicator(
               onRefresh: () async {
-                await ref.read(eventsProvider.notifier).refresh();
-                await ref.read(categoriesProvider.notifier).refresh();
-                await ref.read(organizersProvider.notifier).refresh();
-                await _loadBanner(); // Refresh banner on pull-to-refresh
-                await _loadBanner(); // Refresh banners on pull-to-refresh
+                _hasLoaded = false; // Allow refresh to reload data
+                await Future.wait([
+                  ref.read(eventsProvider.notifier).refresh(),
+                  ref.read(categoriesProvider.notifier).refresh(),
+                  ref.read(organizersProvider.notifier).refresh(),
+                  _loadBanner(), // Refresh banner on pull-to-refresh
+                ]);
+                _hasLoaded = true;
               },
               child: SingleChildScrollView(
                 controller: _scrollController,
@@ -605,7 +614,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with AutomaticKeepAlive
                         ],
                       ),
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 8),
                     // Categories Section with Carousel
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -654,7 +663,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with AutomaticKeepAlive
                               final category = categories[index];
                               return Container(
                                 margin: EdgeInsets.only(
-                                  right: index < (categories.length > 8 ? 8 : categories.length) - 1 ? 16 : 0,
+                                  right: index < (categories.length > 8 ? 8 : categories.length) - 1 ? 8 : 0,
                                 ),
                                 child: CategoryCard(
                                   id: category['id'] as String,
@@ -685,7 +694,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with AutomaticKeepAlive
                         ),
                       ],
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 8),
                     // Featured Events Section
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -719,7 +728,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with AutomaticKeepAlive
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 8),
                     // Featured Events List - Two Rows with Carousels
                     Column(
                       children: [
@@ -1049,7 +1058,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with AutomaticKeepAlive
                           ),
                           TextButton(
                             onPressed: () {
-                              // TODO: Navigate to all organizers
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const TopOrganizersScreen(),
+                                ),
+                              );
                             },
                             child: Text(
                               'See all',

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
-import 'package:mobile_app/core/providers/theme_provider.dart';
 import 'package:mobile_app/core/providers/user_provider.dart';
 import 'package:mobile_app/core/providers/transaction_provider.dart';
 import 'package:mobile_app/core/providers/points_provider.dart';
@@ -15,7 +14,6 @@ import 'package:mobile_app/features/profile/presentation/screens/about_screen.da
 import 'package:mobile_app/features/profile/presentation/screens/privacy_policy_screen.dart';
 import 'package:mobile_app/features/profile/presentation/screens/terms_of_service_screen.dart';
 import 'package:mobile_app/features/profile/presentation/screens/help_support_screen.dart';
-import 'package:mobile_app/features/profile/presentation/screens/appearance_screen.dart';
 import 'package:mobile_app/features/profile/presentation/security_screen.dart';
 import 'package:mobile_app/features/community/presentation/screens/my_communities_screen.dart';
 import 'package:mobile_app/features/tickets/presentation/screens/my_tickets_screen.dart';
@@ -41,7 +39,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
   List<_MenuItem>? _accountMenuItems;
   List<_MenuItem>? _supportMenuItems;
   List<_MenuItem>? _settingsMenuItemsBase;
-  String? _lastThemeName;
   bool _hasPreloadedTransactions = false;
   bool? _lastIsOrganizer;
 
@@ -56,6 +53,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
   void _initializeMenuItems({bool isOrganizer = false}) {
     _accountMenuItems = _createAccountMenuItems(isOrganizer: isOrganizer);
     _supportMenuItems = _createSupportMenuItems();
+    // Settings menu items - only Notifications and Security (Appearance removed)
     _settingsMenuItemsBase = _createSettingsMenuItemsBase();
   }
 
@@ -86,17 +84,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
       _initializeMenuItems(isOrganizer: isOrganizer);
     }
     
-    // Only watch theme mode option to minimize rebuilds (not the entire provider)
-    final themeModeOption = ref.watch(themeProvider.select((state) => state.themeModeOption));
-    final themeNotifier = ref.read(themeProvider.notifier);
-    final currentThemeName = themeNotifier.getThemeModeDisplayName(themeModeOption);
-    
-    // Only update settings menu if theme name changed
+    // Settings menu items (appearance removed)
     List<_MenuItem> settingsMenuItems = _settingsMenuItemsBase!;
-    if (_lastThemeName != currentThemeName) {
-      _lastThemeName = currentThemeName;
-      settingsMenuItems = _getSettingsMenuItems(context, currentThemeName);
-    }
     
     return Scaffold(
       backgroundColor: const Color(0xFFFDFDFE),
@@ -537,6 +526,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
   }
 
   List<_MenuItem> _createSettingsMenuItemsBase() {
+    // Appearance settings have been removed - only showing Notifications and Security
     return [
       _MenuItem(
         icon: Icons.notifications_outlined,
@@ -547,19 +537,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
             context,
             MaterialPageRoute(
               builder: (context) => const NotificationSettingsScreen(),
-            ),
-          );
-        },
-      ),
-      _MenuItem(
-        icon: Icons.dark_mode_outlined,
-        title: 'Appearance',
-        subtitle: null, // Will be set dynamically
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const AppearanceScreen(),
             ),
           );
         },
@@ -580,17 +557,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
     ];
   }
 
-  List<_MenuItem> _getSettingsMenuItems(BuildContext context, String currentThemeName) {
-    final baseItems = List<_MenuItem>.from(_settingsMenuItemsBase!);
-    // Update appearance item with current theme name
-    baseItems[2] = _MenuItem(
-      icon: Icons.dark_mode_outlined,
-      title: 'Appearance',
-      subtitle: currentThemeName,
-      onTap: baseItems[2].onTap,
-    );
-    return baseItems;
-  }
 
   List<_MenuItem> _createSupportMenuItems() {
     return [

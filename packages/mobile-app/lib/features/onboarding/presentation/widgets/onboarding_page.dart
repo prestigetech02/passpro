@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:ui';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/features/onboarding/presentation/screens/onboarding_screen.dart';
 
 class OnboardingPage extends StatelessWidget {
@@ -23,9 +22,19 @@ class OnboardingPage extends StatelessWidget {
             child: Image.asset(
               data.illustration,
               fit: BoxFit.cover,
+              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                // If image loaded synchronously or frame is available, show it
+                if (wasSynchronouslyLoaded || frame != null) {
+                  return child;
+                }
+                // While loading, show grey placeholder that matches the design
+                return Container(
+                  color: const Color(0xFFE0E0E0), // Light grey background
+                );
+              },
               errorBuilder: (context, error, stackTrace) {
                 return Container(
-                  color: AppTheme.primaryColor.withOpacity(0.1),
+                  color: const Color(0xFFE0E0E0), // Grey fallback
                 );
               },
             ),

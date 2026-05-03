@@ -5,6 +5,7 @@ import 'package:mobile_app/core/providers/bookings_provider.dart';
 import 'package:mobile_app/features/tickets/presentation/screens/ticket_order_details_screen.dart';
 import 'package:mobile_app/features/community/presentation/screens/event_community_screen.dart';
 import 'package:mobile_app/shared/widgets/event_image.dart';
+import 'package:mobile_app/shared/widgets/tickets_skeleton_loader.dart';
 
 class MyTicketsScreen extends ConsumerStatefulWidget {
   const MyTicketsScreen({super.key});
@@ -65,9 +66,7 @@ class _MyTicketsScreenState extends ConsumerState<MyTicketsScreen> {
           // Content
           Expanded(
             child: bookingsState.isLoading && bookingsState.bookings.isEmpty
-                ? const Center(
-                    child: CircularProgressIndicator(),
-                  )
+                ? const TicketsSkeletonLoader()
                 : bookingsState.error != null && bookingsState.bookings.isEmpty
                     ? Center(
                         child: Column(

@@ -17,52 +17,27 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
     final themeNotifier = ref.read(themeProvider.notifier);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFDFE),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Header
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 24,
-                vertical: 16,
-              ),
-              decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppTheme.darkSurfaceColor
-                    : const Color(0xFFFFE5D9),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(24),
-                  bottomRight: Radius.circular(24),
-                ),
-              ),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? AppTheme.darkTextPrimary
-                        : AppTheme.textPrimary,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  Expanded(
-                    child: Text(
-                      'Appearance',
-                      style: Theme.of(context).brightness == Brightness.dark
-                          ? AppTheme.heading3.copyWith(
-                              color: AppTheme.darkTextPrimary,
-                            )
-                          : AppTheme.heading3.copyWith(
-                              color: AppTheme.textPrimary,
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Content
-            Expanded(
-              child: SingleChildScrollView(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Appearance',
+          style: AppTheme.heading3.copyWith(
+            color: AppTheme.textPrimary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+      body: Column(
+        children: [
+          // Content
+          Expanded(
+            child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,7 +168,6 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 

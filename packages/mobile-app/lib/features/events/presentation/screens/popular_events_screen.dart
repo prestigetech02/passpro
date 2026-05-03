@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/core/services/event_service.dart';
 import 'package:mobile_app/core/utils/event_mapper.dart';
 import 'package:mobile_app/features/events/presentation/screens/event_details_screen.dart';
-import 'package:mobile_app/features/events/presentation/widgets/popular_event_card.dart';
-import 'package:mobile_app/shared/widgets/bottom_nav_bar.dart';
-import 'package:mobile_app/shared/widgets/home_search_bar.dart';
 
 class PopularEventsScreen extends StatefulWidget {
   const PopularEventsScreen({super.key});
@@ -15,16 +13,16 @@ class PopularEventsScreen extends StatefulWidget {
 }
 
 class _PopularEventsScreenState extends State<PopularEventsScreen> {
-  final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final EventService _eventService = EventService();
   List<Map<String, dynamic>> _allEvents = [];
   List<Map<String, dynamic>> _displayedEvents = [];
-  String _searchQuery = '';
   bool _isLoading = false;
+  bool _isInitialLoading = true;
   bool _hasMore = true;
+  String? _error;
   int _currentPage = 1;
-  final int _itemsPerPage = 10;
+  final int _itemsPerPage = 20;
   
   /// Navigate to event details screen with full event data
   Future<void> _navigateToEventDetails(BuildContext context, String eventId) async {
@@ -89,29 +87,51 @@ class _PopularEventsScreenState extends State<PopularEventsScreen> {
     super.initState();
     _loadInitialEvents();
     _scrollController.addListener(_onScroll);
-    _searchController.addListener(_onSearchChanged);
   }
 
   @override
   void dispose() {
-    _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  void _loadInitialEvents() {
-    _allEvents = _getPopularEvents();
-    _loadMoreEvents();
-  }
-
-  void _onSearchChanged() {
+  Future<void> _loadInitialEvents() async {
     setState(() {
-      _searchQuery = _searchController.text.toLowerCase();
+      _isLoading = true;
+      _isInitialLoading = true;
+      _error = null;
       _currentPage = 1;
+      _allEvents = [];
       _displayedEvents = [];
       _hasMore = true;
     });
+
+    try {
+      // Fetch popular events from backend (ordered by views and tickets bought)
+      final events = await _eventService.getPopularEvents(limit: 100);
+      
+      // Map events to UI format
+      final mappedEvents = events.map((event) {
+        return EventMapper.mapToPopularEvent(event);
+      }).toList();
+
+      setState(() {
+        _allEvents = mappedEvents;
+        _isLoading = false;
+        _isInitialLoading = false;
+      });
+
+      // Load first page
     _loadMoreEvents();
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+        _isInitialLoading = false;
+        _allEvents = [];
+        _displayedEvents = [];
+      });
+    }
   }
 
   void _onScroll() {
@@ -122,70 +142,26 @@ class _PopularEventsScreenState extends State<PopularEventsScreen> {
   }
 
   Future<void> _loadMoreEvents() async {
-    if (_isLoading || !_hasMore) return;
+    if (_isLoading || !_hasMore || _isInitialLoading) return;
 
     setState(() {
       _isLoading = true;
     });
 
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    // Filter events based on search query
-    List<Map<String, dynamic>> filteredEvents = _allEvents;
-    if (_searchQuery.isNotEmpty) {
-      filteredEvents = _allEvents
-          .where((event) =>
-              event['title'].toString().toLowerCase().contains(_searchQuery))
-          .toList();
-    }
-
     // Calculate pagination
     final startIndex = (_currentPage - 1) * _itemsPerPage;
     final endIndex = startIndex + _itemsPerPage;
-    final newEvents = filteredEvents.length > startIndex
-        ? filteredEvents.sublist(
+    final newEvents = _allEvents.length > startIndex
+        ? _allEvents.sublist(
             startIndex,
-            endIndex > filteredEvents.length ? filteredEvents.length : endIndex)
+            endIndex > _allEvents.length ? _allEvents.length : endIndex)
         : <Map<String, dynamic>>[];
 
     setState(() {
       _displayedEvents.addAll(newEvents);
       _currentPage++;
-      _hasMore = newEvents.length == _itemsPerPage;
+      _hasMore = newEvents.length == _itemsPerPage && endIndex < _allEvents.length;
       _isLoading = false;
-    });
-  }
-
-  List<Map<String, dynamic>> _getPopularEvents() {
-    final imageUrls = [
-      'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400',
-      'https://images.unsplash.com/photo-1511578314322-379afb476865?w=400',
-      'https://images.unsplash.com/photo-1478147427282-58a87a120781?w=400',
-      'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=400',
-      'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=400',
-      'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=400',
-      'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=400',
-      'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400',
-      'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=400',
-      'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400',
-      'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400',
-      'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=400',
-      'https://images.unsplash.com/photo-1556910103-2c027eb9e8c1?w=400',
-      'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=400',
-      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400',
-      'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=400',
-      'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=400',
-      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400',
-      'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=400',
-      'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=400',
-    ];
-    return List.generate(50, (index) {
-      return {
-        'id': 'popular_$index',
-        'title': 'Popular Event ${index + 1}',
-        'coverImageUrl': imageUrls[index % imageUrls.length],
-      };
     });
   }
 
@@ -197,11 +173,9 @@ class _PopularEventsScreenState extends State<PopularEventsScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          color: AppTheme.textPrimary,
+          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        leadingWidth: 48,
         title: Text(
           'Popular Events',
           style: AppTheme.heading3.copyWith(
@@ -209,96 +183,209 @@ class _PopularEventsScreenState extends State<PopularEventsScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        centerTitle: false,
-        titleSpacing: 0,
       ),
-      body: Column(
+      body: _isInitialLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Search Bar
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: HomeSearchBar(
-              hint: 'Search popular events...',
-              controller: _searchController,
-              onChanged: (value) {
-                _onSearchChanged();
-              },
-            ),
-          ),
-          // Events Grid
-          Expanded(
-            child: _displayedEvents.isEmpty && !_isLoading
+                      Icon(
+                        Icons.error_outline,
+                        size: 64,
+                        color: AppTheme.errorColor.withOpacity(0.5),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Failed to load popular events',
+                        style: AppTheme.bodyLarge.copyWith(
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _error!,
+                        style: AppTheme.bodyMedium.copyWith(
+                          color: AppTheme.textSecondary.withOpacity(0.7),
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: _loadInitialEvents,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryColor,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                )
+              : _displayedEvents.isEmpty && !_isLoading
                 ? Center(
-                    child: Text(
-                      'No events found',
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.trending_up_outlined,
+                            size: 64,
+                            color: AppTheme.textSecondary.withOpacity(0.5),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'No popular events found',
                       style: AppTheme.bodyLarge.copyWith(
                         color: AppTheme.textSecondary,
                       ),
+                          ),
+                        ],
                     ),
                   )
-                : GridView.builder(
+                  : RefreshIndicator(
+                      onRefresh: _loadInitialEvents,
+                      child: GridView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
-                      crossAxisSpacing: 16,
+                          crossAxisSpacing: 9, // Increased by 3px (was 6)
                       mainAxisSpacing: 16,
-                      childAspectRatio: 0.75,
+                          childAspectRatio: 0.8, // 4:5 aspect ratio
                     ),
-                    itemCount: _displayedEvents.length + (_isLoading ? 1 : 0),
+                        itemCount: _displayedEvents.length + (_isLoading ? 2 : 0),
                     itemBuilder: (context, index) {
-                      if (index == _displayedEvents.length) {
+                          if (index >= _displayedEvents.length) {
                         return const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(16.0),
                           child: CircularProgressIndicator(),
+                              ),
                         );
                       }
                       final event = _displayedEvents[index];
-                      return PopularEventCard(
-                        id: event['id'] as String,
-                        title: event['title'] as String,
-                        coverImageUrl: event['coverImageUrl'] as String,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => EventDetailsScreen(
-                                eventId: event['id'] as String,
-                                title: event['title'] as String,
-                                coverImageUrl: event['coverImageUrl'] as String,
-                                startDate: DateTime.now().add(const Duration(days: 7)),
-                                endDate: DateTime.now().add(const Duration(days: 7, hours: 4)),
-                                venue: 'Venue',
-                                address: '123 Main Street',
-                                city: 'Lagos',
-                                state: '',
-                                country: 'Nigeria',
-                                organizerId: '',
-                                organizerName: 'Event Organizer',
-                                description: 'Event description goes here...',
+                          return _buildGridEventCard(event);
+                        },
+                      ),
+                    ),
+    );
+  }
+
+  // Build event card for grid view (matching featured/explore screen style)
+  Widget _buildGridEventCard(Map<String, dynamic> event) {
+    final String id = event['id'] as String;
+    final String title = event['title'] as String;
+    final String coverImageUrl = event['coverImageUrl'] as String? ?? '';
+    final String location = event['location'] as String? ?? '';
+
+    return GestureDetector(
+      onTap: () => _navigateToEventDetails(context, id),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: Theme.of(context).cardColor,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Event Image
+              (coverImageUrl.isNotEmpty && coverImageUrl.trim().isNotEmpty)
+                  ? CachedNetworkImage(
+                      imageUrl: coverImageUrl.trim(),
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        color: AppTheme.surfaceColor,
+                        child: const Center(
+                          child: CircularProgressIndicator(),
+                        ),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: AppTheme.surfaceColor,
+                        child: Icon(
+                          Icons.event,
+                          size: 48,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    )
+                  : Container(
+                      color: AppTheme.surfaceColor,
+                      child: Icon(
+                        Icons.event,
+                        size: 48,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+              // Gradient Overlay
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.7),
+                    ],
+                  ),
+                ),
+              ),
+              // Content at Bottom
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Location (if provided)
+                      if (location.isNotEmpty) ...[
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_on,
+                              size: 12,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                location,
+                                style: AppTheme.bodySmall.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                          );
-                        },
-                      );
-                    },
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                      // Title
+                      Text(
+                        title,
+                        style: AppTheme.bodyMedium.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                   ),
           ),
         ],
       ),
-      bottomNavigationBar: AppBottomNavBar(
-        currentIndex: NavItem.home,
-        onTap: (item) {
-          if (item == NavItem.home) {
-            Navigator.of(context).popUntil((route) => route.isFirst);
-          } else {
-            // Handle other navigation items
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('${item.name} tapped')),
-            );
-          }
-        },
+        ),
       ),
     );
   }
 }
-

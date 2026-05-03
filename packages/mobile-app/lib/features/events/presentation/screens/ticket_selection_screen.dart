@@ -7,6 +7,7 @@ import 'package:mobile_app/features/payments/presentation/widgets/payment_gatewa
 import 'package:mobile_app/core/services/booking_service.dart';
 import 'package:mobile_app/core/providers/tickets_provider.dart';
 import 'package:mobile_app/core/providers/points_provider.dart';
+import 'package:mobile_app/core/providers/user_provider.dart';
 import 'package:mobile_app/core/services/points_service.dart';
 import 'package:mobile_app/features/tickets/presentation/screens/my_tickets_screen.dart';
 import 'package:mobile_app/features/tickets/presentation/screens/ticket_receipt_screen.dart';
@@ -195,10 +196,17 @@ class _TicketSelectionScreenState extends ConsumerState<TicketSelectionScreen> {
         }
       }
 
-      // Calculate fee: 6% + 100 Naira per ticket
+      // Parse platform fee from backend (if available, otherwise calculate as fallback)
       int fee = 0;
-      if (price > 0) {
-        final percentageFee = (price * 0.06).round(); // 6% of ticket price
+      if (ticket['platform_fee'] != null) {
+        if (ticket['platform_fee'] is num) {
+          fee = (ticket['platform_fee'] as num).toInt();
+        } else {
+          fee = (double.tryParse(ticket['platform_fee'].toString()) ?? 0.0).toInt();
+        }
+      } else if (price > 0) {
+        // Fallback: Calculate fee if backend doesn't provide it (shouldn't happen in production)
+        final percentageFee = (price * 0.08).round(); // 8% of ticket price
         fee = percentageFee + 100; // Add 100 Naira flat fee
       }
 
@@ -450,6 +458,7 @@ class _TicketSelectionScreenState extends ConsumerState<TicketSelectionScreen> {
               !(ticket['isSoldOut'] as bool) && 
               (ticket['quantity'] as int) > 0
             ).toList(), // Pass full ticket data for display
+            userName: ref.watch(userProvider).user?['name'] as String?,
           ),
         ],
       ),
@@ -599,6 +608,7 @@ class _ContactInformationForm extends StatefulWidget {
   final String eventTitle;
   final List<Map<String, dynamic>> ticketSelections;
   final List<Map<String, dynamic>> tickets; // Full ticket data for display
+  final String? userName; // User's full name from profile
 
   const _ContactInformationForm({
     required this.onBack,
@@ -610,6 +620,7 @@ class _ContactInformationForm extends StatefulWidget {
     required this.eventTitle,
     required this.ticketSelections,
     required this.tickets,
+    this.userName,
   });
 
   @override
@@ -628,6 +639,41 @@ class _ContactInformationFormState extends State<_ContactInformationForm> {
   final _differentAddressFullNameController = TextEditingController();
   final _differentAddressEmailController = TextEditingController();
   bool _sendToDifferentAddress = false;
+  bool _hasLoadedProfile = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserProfile();
+  }
+
+  @override
+  void didUpdateWidget(_ContactInformationForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Reload profile if userName changed
+    if (oldWidget.userName != widget.userName && !_hasLoadedProfile) {
+      _loadUserProfile();
+    }
+  }
+
+  void _loadUserProfile() {
+    // Load user profile and populate first name and last name
+    if (!_hasLoadedProfile && widget.userName != null && widget.userName!.isNotEmpty) {
+      final fullName = widget.userName!.trim();
+      if (fullName.isNotEmpty) {
+        // Split full name into first name and last name
+        final nameParts = fullName.split(' ');
+        if (nameParts.isNotEmpty) {
+          _firstNameController.text = nameParts.first;
+          if (nameParts.length > 1) {
+            // Join all remaining parts as last name (handles middle names)
+            _lastNameController.text = nameParts.sublist(1).join(' ');
+          }
+          _hasLoadedProfile = true;
+        }
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -643,6 +689,15 @@ class _ContactInformationFormState extends State<_ContactInformationForm> {
 
   @override
   Widget build(BuildContext context) {
+    // Load profile data if available and not already loaded
+    if (widget.userName != null && !_hasLoadedProfile) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _loadUserProfile();
+        }
+      });
+    }
+    
     return Column(
       children: [
         Expanded(

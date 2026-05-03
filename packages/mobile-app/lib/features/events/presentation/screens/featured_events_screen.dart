@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/core/services/event_service.dart';
 import 'package:mobile_app/core/utils/event_mapper.dart';
 import 'package:mobile_app/features/events/presentation/screens/event_details_screen.dart';
-import 'package:mobile_app/features/events/presentation/widgets/popular_event_card.dart';
-import 'package:mobile_app/shared/widgets/bottom_nav_bar.dart';
 
 class FeaturedEventsScreen extends StatefulWidget {
   const FeaturedEventsScreen({super.key});
@@ -21,9 +20,11 @@ class _FeaturedEventsScreenState extends State<FeaturedEventsScreen> {
   List<Map<String, dynamic>> _displayedEvents = [];
   String _searchQuery = '';
   bool _isLoading = false;
+  bool _isInitialLoading = true;
   bool _hasMore = true;
+  String? _error;
   int _currentPage = 1;
-  final int _itemsPerPage = 10;
+  final int _itemsPerPage = 20;
   
   /// Navigate to event details screen with full event data
   Future<void> _navigateToEventDetails(BuildContext context, String eventId) async {
@@ -98,9 +99,48 @@ class _FeaturedEventsScreenState extends State<FeaturedEventsScreen> {
     super.dispose();
   }
 
-  void _loadInitialEvents() {
-    _allEvents = _getFeaturedEvents();
+  Future<void> _loadInitialEvents() async {
+    setState(() {
+      _isLoading = true;
+      _isInitialLoading = true;
+      _error = null;
+      _currentPage = 1;
+      _allEvents = [];
+      _displayedEvents = [];
+      _hasMore = true;
+    });
+
+    try {
+      // Fetch featured events from backend
+      final events = await _eventService.getFeaturedEvents(limit: 100);
+      
+      // Map events to UI format
+      final mappedEvents = events.map((event) {
+        final popularEvent = EventMapper.mapToPopularEvent(event);
+        // Add isFeatured flag (all events on this screen are featured)
+        return {
+          ...popularEvent,
+          'isFeatured': true,
+        };
+      }).toList();
+
+      setState(() {
+        _allEvents = mappedEvents;
+        _isLoading = false;
+        _isInitialLoading = false;
+      });
+
+      // Load first page
     _loadMoreEvents();
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+        _isInitialLoading = false;
+        _allEvents = [];
+        _displayedEvents = [];
+      });
+    }
   }
 
   void _onSearchChanged() {
@@ -108,7 +148,7 @@ class _FeaturedEventsScreenState extends State<FeaturedEventsScreen> {
       _searchQuery = _searchController.text.toLowerCase();
       _currentPage = 1;
       _displayedEvents = [];
-      _hasMore = true;
+      _hasMore = _allEvents.isNotEmpty;
     });
     _loadMoreEvents();
   }
@@ -121,14 +161,11 @@ class _FeaturedEventsScreenState extends State<FeaturedEventsScreen> {
   }
 
   Future<void> _loadMoreEvents() async {
-    if (_isLoading || !_hasMore) return;
+    if (_isLoading || !_hasMore || _isInitialLoading) return;
 
     setState(() {
       _isLoading = true;
     });
-
-    // Simulate API delay
-    await Future.delayed(const Duration(milliseconds: 500));
 
     // Filter events based on search query
     List<Map<String, dynamic>> filteredEvents = _allEvents;
@@ -136,7 +173,7 @@ class _FeaturedEventsScreenState extends State<FeaturedEventsScreen> {
       filteredEvents = _allEvents
           .where((event) =>
               event['title'].toString().toLowerCase().contains(_searchQuery) ||
-              event['location'].toString().toLowerCase().contains(_searchQuery))
+              (event['location']?.toString().toLowerCase().contains(_searchQuery) ?? false))
           .toList();
     }
 
@@ -152,44 +189,12 @@ class _FeaturedEventsScreenState extends State<FeaturedEventsScreen> {
     setState(() {
       _displayedEvents.addAll(newEvents);
       _currentPage++;
-      _hasMore = newEvents.length == _itemsPerPage;
+      _hasMore = newEvents.length == _itemsPerPage && endIndex < filteredEvents.length;
       _isLoading = false;
     });
   }
 
 
-  List<Map<String, dynamic>> _getFeaturedEvents() {
-    final imageUrls = [
-      'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400',
-      'https://images.unsplash.com/photo-1511578314322-379afb476865?w=400',
-      'https://images.unsplash.com/photo-1478147427282-58a87a120781?w=400',
-      'https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=400',
-      'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=400',
-      'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=400',
-      'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?w=400',
-      'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400',
-      'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=400',
-      'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400',
-      'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400',
-      'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=400',
-      'https://images.unsplash.com/photo-1556910103-2c027eb9e8c1?w=400',
-      'https://images.unsplash.com/photo-1571008887538-b36bb32f4571?w=400',
-      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400',
-      'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=400',
-      'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=400',
-      'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400',
-      'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=400',
-      'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=400',
-    ];
-    return List.generate(50, (index) {
-      return {
-        'id': 'featured_$index',
-        'title': 'Featured Event ${index + 1}',
-        'coverImageUrl': imageUrls[index % imageUrls.length],
-        'location': 'Location ${index % 5 + 1}',
-      };
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -199,11 +204,9 @@ class _FeaturedEventsScreenState extends State<FeaturedEventsScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          color: AppTheme.textPrimary,
+          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        leadingWidth: 48,
         title: Text(
           'Featured Events',
           style: AppTheme.heading3.copyWith(
@@ -211,91 +214,247 @@ class _FeaturedEventsScreenState extends State<FeaturedEventsScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        centerTitle: false,
-        titleSpacing: 0,
       ),
-      body: Column(
+      body: _isInitialLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Search Bar
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search featured events...',
-                hintStyle: AppTheme.bodyMedium.copyWith(
-                  color: AppTheme.textSecondary.withOpacity(0.5),
-                ),
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: AppTheme.textSecondary.withOpacity(0.5),
-                ),
-                filled: true,
-                fillColor: AppTheme.surfaceColor,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-              ),
-            ),
-          ),
-          // Events Grid
-          Expanded(
-            child: _displayedEvents.isEmpty && !_isLoading
+                      Icon(
+                        Icons.error_outline,
+                        size: 64,
+                        color: AppTheme.errorColor.withOpacity(0.5),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Failed to load featured events',
+                        style: AppTheme.bodyLarge.copyWith(
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _error!,
+                        style: AppTheme.bodyMedium.copyWith(
+                          color: AppTheme.textSecondary.withOpacity(0.7),
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: _loadInitialEvents,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryColor,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                )
+              : _displayedEvents.isEmpty && !_isLoading
                 ? Center(
-                    child: Text(
-                      'No events found',
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.star_outline,
+                            size: 64,
+                            color: AppTheme.textSecondary.withOpacity(0.5),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'No featured events found',
                       style: AppTheme.bodyLarge.copyWith(
                         color: AppTheme.textSecondary,
                       ),
+                          ),
+                        ],
                     ),
                   )
-                : GridView.builder(
+                  : RefreshIndicator(
+                      onRefresh: _loadInitialEvents,
+                      child: GridView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
-                      crossAxisSpacing: 8, // Reduced from 16 to give more width
+                          crossAxisSpacing: 9, // Increased by 3px (was 6)
                       mainAxisSpacing: 16,
-                      childAspectRatio: 0.77, // Increased from 0.75 to 0.77 to add 4px width (4/200 = 0.02)
+                          childAspectRatio: 0.8, // 4:5 aspect ratio
                     ),
-                    itemCount: _displayedEvents.length + (_isLoading ? 1 : 0),
+                        itemCount: _displayedEvents.length + (_isLoading ? 2 : 0),
                     itemBuilder: (context, index) {
-                      if (index == _displayedEvents.length) {
+                          if (index >= _displayedEvents.length) {
                         return const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(16.0),
                           child: CircularProgressIndicator(),
+                              ),
                         );
                       }
                       final event = _displayedEvents[index];
-                      return PopularEventCard(
-                        isFeatured: true,
-                        id: event['id'] as String,
-                        title: event['title'] as String,
-                        coverImageUrl: event['coverImageUrl'] as String,
-                        location: event['location'] as String?,
+                          return _buildGridEventCard(event);
+                        },
+                      ),
+                    ),
+    );
+  }
+
+  // Build event card for grid view (matching explore screen style)
+  Widget _buildGridEventCard(Map<String, dynamic> event) {
+    return GestureDetector(
                         onTap: () => _navigateToEventDetails(context, event['id'] as String),
-                      );
-                    },
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Event Image
+              (event['coverImageUrl'] as String? ?? '').isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: (event['coverImageUrl'] as String? ?? '').trim(),
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        color: AppTheme.surfaceColor,
+                        child: const Center(
+                          child: CircularProgressIndicator(),
+                        ),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: AppTheme.surfaceColor,
+                        child: Icon(
+                          Icons.event,
+                          size: 48,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    )
+                  : Container(
+                      color: AppTheme.surfaceColor,
+                      child: Icon(
+                        Icons.event,
+                        size: 48,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+              // Featured Badge (always shown on featured events screen)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryColor,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.star_rounded,
+                        size: 12,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Featured',
+                        style: AppTheme.bodySmall.copyWith(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
                   ),
           ),
         ],
       ),
-      bottomNavigationBar: AppBottomNavBar(
-        currentIndex: NavItem.home,
-        onTap: (item) {
-          if (item == NavItem.home) {
-            Navigator.of(context).popUntil((route) => route.isFirst);
-          } else {
-            // Handle other navigation items
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('${item.name} tapped')),
-            );
-          }
-        },
+                ),
+              ),
+              // Gradient Overlay
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.7),
+                    ],
+                  ),
+                ),
+              ),
+              // Content at Bottom
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Location (if provided)
+                      if (event['location'] != null && (event['location'] as String).isNotEmpty) ...[
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_on,
+                              size: 12,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                event['location'] as String,
+                                style: AppTheme.bodySmall.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                      // Title
+                      Text(
+                        event['title'] as String? ?? '',
+                        style: AppTheme.bodyMedium.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

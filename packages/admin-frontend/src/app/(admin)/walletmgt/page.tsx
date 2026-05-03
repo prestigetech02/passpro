@@ -364,11 +364,11 @@ export default function WalletManagementPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total Wallets</p>
-              <p className="text-3xl font-bold text-gray-900 mt-1">{stats.totalWallets}</p>
+              <p className="text-[20px] font-bold text-gray-900 mt-1">{stats.totalWallets}</p>
               <p className="text-xs text-gray-500 mt-1">{stats.activeWallets} active</p>
             </div>
-            <div className="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center">
-              <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+              <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
@@ -380,10 +380,10 @@ export default function WalletManagementPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total Balance</p>
-              <p className="text-3xl font-bold text-gray-900 mt-1">{formatCurrency(stats.totalBalance)}</p>
+              <p className="text-[20px] font-bold text-gray-900 mt-1">{formatCurrency(stats.totalBalance)}</p>
             </div>
-            <div className="w-16 h-16 bg-green-100 rounded-lg flex items-center justify-center">
-              <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+              <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
@@ -395,10 +395,10 @@ export default function WalletManagementPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Total Transactions</p>
-              <p className="text-3xl font-bold text-gray-900 mt-1">{stats.totalTransactions}</p>
+              <p className="text-[20px] font-bold text-gray-900 mt-1">{stats.totalTransactions}</p>
             </div>
-            <div className="w-16 h-16 bg-purple-100 rounded-lg flex items-center justify-center">
-              <svg className="w-8 h-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+              <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
               </svg>
             </div>
@@ -410,15 +410,15 @@ export default function WalletManagementPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">Net Flow</p>
-              <p className="text-3xl font-bold text-gray-900 mt-1">
+              <p className="text-[20px] font-bold text-gray-900 mt-1">
                 {formatCurrency(stats.totalCredits - stats.totalDebits)}
               </p>
               <p className="text-xs text-gray-500 mt-1">
                 {formatCurrency(stats.totalCredits)} in / {formatCurrency(stats.totalDebits)} out
               </p>
             </div>
-            <div className="w-16 h-16 bg-orange-100 rounded-lg flex items-center justify-center">
-              <svg className="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+              <svg className="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
               </svg>
             </div>

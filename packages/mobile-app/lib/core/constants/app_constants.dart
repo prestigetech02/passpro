@@ -5,18 +5,21 @@ class AppConstants {
   // API Configuration
   // Production URL (used in release builds)
   // This URL is used when building release APK: flutter build apk --release
-  // ⚠️ TEMPORARY: Using IP address for testing (http://148.230.120.58:5001)
-  static const String productionBaseUrl = 'http://148.230.120.58:5001';
+  // ⚠️ IMPORTANT: Make sure this matches your Laravel backend server port (default: 8000)
+  static const String productionBaseUrl = 'https://api.passproafrica.com.ng';
   
   // Development URLs (used in debug mode only)
   // - Android Emulator: uses 10.0.2.2 (maps to host machine's localhost) - DEFAULT
   // - iOS Simulator: uses localhost - DEFAULT
   // - Physical Device: use --dart-define flags (see usage below)
+  // 
+  // Backend: Laravel (runs on port 8000 by default)
+  // API Base: http://localhost:8000/api/v1
   
   // Environment variables (set via --dart-define flags)
   // Usage for physical device:
   //   flutter run --dart-define=USE_PHYSICAL_DEVICE=true --dart-define=PHYSICAL_DEVICE_IP=192.168.1.100
-  //   flutter run --dart-define=USE_PHYSICAL_DEVICE=true --dart-define=PHYSICAL_DEVICE_IP=192.168.1.100 --dart-define=LOCAL_BACKEND_PORT=5000
+  //   flutter run --dart-define=USE_PHYSICAL_DEVICE=true --dart-define=PHYSICAL_DEVICE_IP=192.168.1.100 --dart-define=LOCAL_BACKEND_PORT=8000
   
   // Set to true when testing on physical device (via --dart-define=USE_PHYSICAL_DEVICE=true)
   // Default: false (uses emulator/simulator)
@@ -32,11 +35,12 @@ class AppConstants {
   }
   
   // Local backend port
-  // Set via: --dart-define=LOCAL_BACKEND_PORT=5000
-  // Default: 5000
+  // Laravel default port: 8000
+  // Set via: --dart-define=LOCAL_BACKEND_PORT=8000
+  // Default: 8000 (Laravel's default port)
   static int get localBackendPort {
-    final portStr = const String.fromEnvironment('LOCAL_BACKEND_PORT', defaultValue: '5000');
-    return int.tryParse(portStr) ?? 5000;
+    final portStr = const String.fromEnvironment('LOCAL_BACKEND_PORT', defaultValue: '8000');
+    return int.tryParse(portStr) ?? 8000;
   }
   
   static String get baseUrl {
@@ -62,24 +66,37 @@ class AppConstants {
     if (usePhysical && deviceIp.isNotEmpty) {
       // Physical device testing: use your computer's IP address from environment variable
       debugUrl = 'http://$deviceIp:$port';
-      print('📱 DEBUG MODE (Physical Device): Using local network URL: $debugUrl');
-      print('   Configured via: --dart-define=USE_PHYSICAL_DEVICE=true --dart-define=PHYSICAL_DEVICE_IP=$deviceIp');
+      print('═══════════════════════════════════════════════════════════');
+      print('📱 DEBUG MODE (Physical Device)');
+      print('🌐 Base URL: $debugUrl');
+      print('🔗 API Base URL: $debugUrl/api/$apiVersion');
+      print('📝 Configured via: --dart-define=USE_PHYSICAL_DEVICE=true --dart-define=PHYSICAL_DEVICE_IP=$deviceIp');
+      print('═══════════════════════════════════════════════════════════');
     } else {
       // Emulator/Simulator: use platform-specific localhost mapping (default)
       if (Platform.isAndroid) {
         // Android emulator uses 10.0.2.2 to access host machine's localhost
         debugUrl = 'http://10.0.2.2:$port';
-        print('🤖 DEBUG MODE (Android Emulator): Using emulator URL: $debugUrl');
+        print('═══════════════════════════════════════════════════════════');
+        print('🤖 DEBUG MODE (Android Emulator)');
+        print('🌐 Base URL: $debugUrl');
+        print('🔗 API Base URL: $debugUrl/api/$apiVersion');
+        print('💡 Note: 10.0.2.2 maps to your computer\'s localhost');
         if (usePhysical && deviceIp.isEmpty) {
           print('   ⚠️ WARNING: USE_PHYSICAL_DEVICE=true but PHYSICAL_DEVICE_IP not set. Using emulator URL.');
         }
+        print('═══════════════════════════════════════════════════════════');
       } else if (Platform.isIOS) {
         // iOS simulator can use localhost directly
         debugUrl = 'http://localhost:$port';
-        print('🍎 DEBUG MODE (iOS Simulator): Using simulator URL: $debugUrl');
+        print('═══════════════════════════════════════════════════════════');
+        print('🍎 DEBUG MODE (iOS Simulator)');
+        print('🌐 Base URL: $debugUrl');
+        print('🔗 API Base URL: $debugUrl/api/$apiVersion');
         if (usePhysical && deviceIp.isEmpty) {
           print('   ⚠️ WARNING: USE_PHYSICAL_DEVICE=true but PHYSICAL_DEVICE_IP not set. Using simulator URL.');
         }
+        print('═══════════════════════════════════════════════════════════');
       } else {
         // Fallback for other platforms
         debugUrl = productionBaseUrl;

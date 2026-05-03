@@ -184,65 +184,10 @@ class UpcomingEventCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        // Banner Content Overlay (optional - can be customized per event)
-                        if (showDate)
-                          Positioned(
-                            bottom: 16,
-                            left: 16,
-                            right: 16,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  time,
-                                  style: AppTheme.bodySmall.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                       ],
                     ),
                   ),
                 ),
-                // Date Tag (Top Left)
-                if (showDate)
-                  Positioned(
-                    top: 12,
-                    left: 12,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.95),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            day,
-                            style: AppTheme.heading3.copyWith(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.textPrimary,
-                              height: 1.0,
-                            ),
-                          ),
-                          Text(
-                            month,
-                            style: AppTheme.bodySmall.copyWith(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.primaryColor,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
                 // Bookmark Icon (Top Right)
                 if (showBookmark)
                   Positioned(
@@ -344,6 +289,7 @@ class UpcomingEventCard extends StatelessWidget {
                   if (showAttendees) const SizedBox(height: 10),
                   // Location
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
                         Icons.location_on_outlined,
@@ -353,17 +299,55 @@ class UpcomingEventCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          '$venue · $city',
+                          venue.isNotEmpty && city.isNotEmpty
+                              ? '$venue, $city'
+                              : venue.isNotEmpty
+                                  ? venue
+                                  : city,
                           style: AppTheme.bodySmall.copyWith(
                             color: AppTheme.textSecondary,
                             fontSize: 12,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          softWrap: true,
                         ),
                       ),
                     ],
                   ),
+                  // Date and Time
+                  if (showDate) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_today,
+                          size: 14,
+                          color: AppTheme.textSecondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '$day $month',
+                          style: AppTheme.bodySmall.copyWith(
+                            color: AppTheme.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Icon(
+                          Icons.access_time,
+                          size: 14,
+                          color: AppTheme.textSecondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          time,
+                          style: AppTheme.bodySmall.copyWith(
+                            color: AppTheme.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

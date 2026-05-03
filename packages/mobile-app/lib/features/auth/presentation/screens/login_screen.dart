@@ -8,6 +8,7 @@ import 'package:mobile_app/core/utils/device_info.dart';
 import 'package:mobile_app/core/services/fcm_service.dart';
 import 'package:mobile_app/features/auth/presentation/widgets/auth_text_field.dart';
 import 'package:mobile_app/shared/widgets/widgets.dart';
+import 'package:mobile_app/shared/widgets/minimal_toast.dart';
 import 'package:mobile_app/features/auth/presentation/screens/register_screen.dart';
 import 'package:mobile_app/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -83,12 +84,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         Navigator.of(context).pushReplacementNamed('/home');
       } else if (mounted) {
         final errorMessage = ref.read(authProvider).error ?? 'Login failed';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: AppTheme.errorColor,
-            duration: const Duration(seconds: 3),
-          ),
+        MinimalToast.showError(
+          context,
+          message: errorMessage,
+          position: ToastPosition.center,
         );
       }
     }
@@ -113,12 +112,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       Navigator.of(context).pushReplacementNamed('/home');
     } else if (mounted) {
       final errorMessage = ref.read(authProvider).error ?? 'Google Sign-In failed';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          backgroundColor: AppTheme.errorColor,
-          duration: const Duration(seconds: 3),
-        ),
+      MinimalToast.showError(
+        context,
+        message: errorMessage,
+        position: ToastPosition.topRight,
       );
     }
   }

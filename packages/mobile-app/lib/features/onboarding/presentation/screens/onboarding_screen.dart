@@ -45,12 +45,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Show screen immediately, images will load on demand
+    // Preload images in background without blocking UI
     if (!_imagesPreloaded) {
-      setState(() {
-        _imagesPreloaded = true;
-      });
+      _preloadImages();
+      _imagesPreloaded = true; // Mark as started to prevent multiple calls
     }
+  }
+
+  Future<void> _preloadImages() async {
+    // Preload all onboarding images in background
+    final imageProviders = _pages.map((page) {
+      return AssetImage(page.illustration);
+    }).toList();
+
+    // Preload all images in parallel (non-blocking)
+    Future.wait(
+      imageProviders.map((provider) {
+        return precacheImage(provider, context);
+      }),
+    );
   }
 
   @override

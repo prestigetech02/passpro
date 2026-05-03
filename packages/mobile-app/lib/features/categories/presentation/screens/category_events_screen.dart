@@ -753,43 +753,43 @@ class _CategoryEventsScreenState extends State<CategoryEventsScreen> {
               }
 
               return SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 16),
-                      Text(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 16),
+                    Text(
                         'See Recommended Events',
-                        style: AppTheme.heading3.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.textPrimary,
-                        ),
+                      style: AppTheme.heading3.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary,
                       ),
-                      const SizedBox(height: 16),
-                      SizedBox(
-                        height: 200,
-                        child: ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: recommendedEvents.length,
-                          itemBuilder: (context, index) {
-                            final event = recommendedEvents[index];
-                            return PopularEventCard(
-                              id: event['id'] as String,
-                              title: event['title'] as String,
-                              coverImageUrl: event['image'] as String,
-                              location: event['location'] as String?,
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => EventDetailsScreen(
-                                      eventId: event['id'] as String,
-                                      title: event['title'] as String,
-                                      coverImageUrl: event['image'] as String,
-                                      startDate: event['date'] as DateTime,
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: 200,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: recommendedEvents.length,
+                        itemBuilder: (context, index) {
+                          final event = recommendedEvents[index];
+                          return PopularEventCard(
+                            id: event['id'] as String,
+                            title: event['title'] as String,
+                            coverImageUrl: event['image'] as String,
+                            location: event['location'] as String?,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => EventDetailsScreen(
+                                    eventId: event['id'] as String,
+                                    title: event['title'] as String,
+                                    coverImageUrl: event['image'] as String,
+                                    startDate: event['date'] as DateTime,
                                       endDate: event['endDate'] as DateTime? ?? (event['date'] as DateTime).add(const Duration(hours: 4)),
-                                      venue: event['venue'] as String,
+                                    venue: event['venue'] as String,
                                       address: event['address'] as String? ?? '',
                                       city: event['city'] as String? ?? '',
                                       state: event['state'] as String? ?? '',
@@ -802,19 +802,19 @@ class _CategoryEventsScreenState extends State<CategoryEventsScreen> {
                                       description: event['description'] as String? ?? '',
                                       isBookmarked: event['isBookmarked'] as bool? ?? false,
                                     ),
-                                  ),
-                                );
-                              },
-                            );
-                          },
-                        ),
+                                ),
+                              );
+                            },
+                          );
+                        },
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
+              ),
               );
             },
-          ),
+            ),
         ],
       ),
     );

@@ -277,6 +277,189 @@ class _EventDetailsScreenState extends ConsumerState<EventDetailsScreen> {
     );
   }
 
+  Future<void> _handleBookTickets() async {
+    try {
+      // Load tickets to check sale start date
+      final ticketsState = ref.read(ticketsProvider);
+      var tickets = ticketsState.getTicketsForEvent(widget.eventId);
+      
+      // If tickets are not loaded yet, load them first
+      if (tickets.isEmpty) {
+        await ref.read(ticketsProvider.notifier).loadEventTickets(widget.eventId);
+        final updatedTicketsState = ref.read(ticketsProvider);
+        final updatedTickets = updatedTicketsState.getTicketsForEvent(widget.eventId);
+        
+        if (updatedTickets.isEmpty) {
+          // No tickets available
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text('No tickets available for this event'),
+                backgroundColor: AppTheme.errorColor,
+              ),
+            );
+          }
+          return;
+        }
+        
+        // Check ticket sale start dates
+        final earliestSaleStartDate = _getEarliestTicketSaleStartDate(updatedTickets);
+        
+        // If no sale start dates found, allow booking
+        if (earliestSaleStartDate == null) {
+          // Navigate to ticket selection
+          if (mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => TicketSelectionScreen(
+                  eventId: widget.eventId,
+                  eventTitle: widget.title,
+                ),
+              ),
+            );
+          }
+          return;
+        }
+        
+        // Check if tickets have started selling
+        final now = DateTime.now();
+        if (now.isBefore(earliestSaleStartDate)) {
+          // Tickets haven't started selling yet
+          if (mounted) {
+            _showTicketSaleNotStartedDialog(earliestSaleStartDate);
+          }
+          return;
+        }
+      } else {
+        // Tickets are already loaded, check sale start dates
+        final earliestSaleStartDate = _getEarliestTicketSaleStartDate(tickets);
+        
+        // If no sale start dates found, allow booking
+        if (earliestSaleStartDate == null) {
+          // Navigate to ticket selection
+          if (mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => TicketSelectionScreen(
+                  eventId: widget.eventId,
+                  eventTitle: widget.title,
+                ),
+              ),
+            );
+          }
+          return;
+        }
+        
+        // Check if tickets have started selling
+        final now = DateTime.now();
+        if (now.isBefore(earliestSaleStartDate)) {
+          // Tickets haven't started selling yet
+          if (mounted) {
+            _showTicketSaleNotStartedDialog(earliestSaleStartDate);
+          }
+          return;
+        }
+      }
+      
+      // Tickets are on sale, navigate to ticket selection
+      if (mounted) {
+        // Ensure tickets are preloaded before navigating
+        ref.read(ticketsProvider.notifier).preloadTickets(widget.eventId);
+        // Navigate to ticket selection
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => TicketSelectionScreen(
+              eventId: widget.eventId,
+              eventTitle: widget.title,
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error checking tickets: ${e.toString()}'),
+            backgroundColor: AppTheme.errorColor,
+          ),
+        );
+      }
+    }
+  }
+  
+  DateTime? _getEarliestTicketSaleStartDate(List<Map<String, dynamic>> tickets) {
+    DateTime? earliestSaleStartDate;
+    
+    for (final ticket in tickets) {
+      final saleStartStr = ticket['sale_start_date']?.toString() ?? '';
+      if (saleStartStr.isNotEmpty) {
+        final saleStart = DateTime.tryParse(saleStartStr);
+        if (saleStart != null) {
+          if (earliestSaleStartDate == null || saleStart.isBefore(earliestSaleStartDate)) {
+            earliestSaleStartDate = saleStart;
+          }
+        }
+      }
+    }
+    
+    return earliestSaleStartDate;
+  }
+
+  void _showTicketSaleNotStartedDialog(DateTime saleStartDate) {
+    final dateFormat = DateFormat('d MMMM, yyyy');
+    final timeFormat = DateFormat('h:mma');
+    final formattedDate = '${dateFormat.format(saleStartDate)} at ${timeFormat.format(saleStartDate)}';
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: Row(
+          children: [
+            Icon(
+              Icons.schedule_rounded,
+              color: AppTheme.primaryColor,
+              size: 24,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Tickets Not Available Yet',
+                style: AppTheme.heading3.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'This event tickets has not started selling yet, check back on $formattedDate',
+          style: AppTheme.bodyMedium.copyWith(
+            color: AppTheme.textSecondary,
+            height: 1.5,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'OK',
+              style: AppTheme.bodyMedium.copyWith(
+                color: AppTheme.primaryColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _handleJoinCommunity() {
     // Show join confirmation or directly join
     showDialog(
@@ -967,20 +1150,7 @@ class _EventDetailsScreenState extends ConsumerState<EventDetailsScreen> {
           color: Colors.white,
         ),
         child: ElevatedButton(
-          onPressed: () {
-            // Ensure tickets are preloaded before navigating
-            ref.read(ticketsProvider.notifier).preloadTickets(widget.eventId);
-            // Navigate to ticket selection
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => TicketSelectionScreen(
-                  eventId: widget.eventId,
-                  eventTitle: widget.title,
-                ),
-              ),
-            );
-          },
+          onPressed: () => _handleBookTickets(),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.primaryColor,
             foregroundColor: Colors.white,

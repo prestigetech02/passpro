@@ -6,6 +6,9 @@ import 'package:mobile_app/core/services/airtime_data_service.dart';
 import 'package:mobile_app/core/services/wallet_service.dart';
 import 'package:mobile_app/core/providers/user_provider.dart';
 import 'package:mobile_app/shared/widgets/minimal_toast.dart';
+import 'package:mobile_app/core/services/transaction_pin_service.dart';
+import 'package:mobile_app/features/profile/presentation/screens/transaction_pin_setup_screen.dart';
+import 'package:mobile_app/features/profile/presentation/screens/transaction_pin_entry_screen.dart';
 import 'package:intl/intl.dart';
 
 class DataPurchaseScreen extends ConsumerStatefulWidget {
@@ -18,6 +21,7 @@ class DataPurchaseScreen extends ConsumerStatefulWidget {
 class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
   final AirtimeDataService _service = AirtimeDataService();
   final WalletService _walletService = WalletService();
+  final TransactionPinService _pinService = TransactionPinService();
   final _phoneController = TextEditingController();
 
   List<Map<String, dynamic>> _networks = [];
@@ -33,6 +37,78 @@ class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
 
   String _formatAmount(double amount) {
     return NumberFormat('#,##0').format(amount);
+  }
+
+  Future<bool> _verifyTransactionPin() async {
+    // Check if PIN is set
+    final isPinSet = await _pinService.isPinSet();
+    
+    if (!isPinSet) {
+      // Prompt user to set PIN
+      final shouldSetPin = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text('Transaction PIN Required'),
+          content: const Text(
+            'You need to set a transaction PIN to authorize data purchases. '
+            'This PIN will be required for all future transactions.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: AppTheme.textSecondary),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primaryColor,
+              ),
+              child: const Text('Set PIN'),
+            ),
+          ],
+        ),
+      );
+
+      if (shouldSetPin == true) {
+        // Navigate to PIN setup screen
+        final pinSet = await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const TransactionPinSetupScreen(),
+          ),
+        );
+
+        if (pinSet != true) {
+          // User didn't complete PIN setup
+          MinimalToast.showError(
+            context,
+            message: 'Transaction PIN is required to proceed',
+          );
+          return false;
+        }
+      } else {
+        // User cancelled
+        return false;
+      }
+    }
+
+    // Verify PIN
+    final pinVerified = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TransactionPinEntryScreen(
+          title: 'Authorize Data Purchase',
+          subtitle: 'Enter your transaction PIN to proceed',
+        ),
+      ),
+    );
+
+    return pinVerified == true;
   }
 
   @override
@@ -70,11 +146,10 @@ class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
         _isLoadingNetworks = false;
         if (networks.isNotEmpty) {
           _selectedNetwork = networks[0]['code'] as String;
-          // Don't load plans here - wait for phone number to be ready
-          // Plans will be loaded after phone number is available
+          // Load plans immediately (phone number is optional for Payscribe)
         }
       });
-      // Load plans after networks are loaded, if phone is available
+      // Load plans after networks are loaded (phone number is optional)
       _loadDataPlansIfReady();
     } catch (e) {
       setState(() {
@@ -94,25 +169,13 @@ class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
     });
 
     try {
-      // Get phone number from controller or user profile
+      // Get phone number from controller or user profile (optional for Payscribe)
       final phoneNumber = _phoneController.text.trim().isNotEmpty
           ? _phoneController.text.trim()
           : ref.read(userProvider).user?['phone'] as String?;
       
-      if (phoneNumber == null || phoneNumber.isEmpty) {
-        setState(() {
-          _isLoadingPlans = false;
-        });
-        if (mounted) {
-          MinimalToast.showError(
-            context,
-            message: 'Please enter a phone number to view data plans',
-          );
-        }
-        return;
-      }
-
-      final plans = await _service.getDataPlans(network, phoneNumber: phoneNumber);
+      // Phone number is optional for Payscribe API - we can load plans without it
+      final plans = await _service.getDataPlans(network, phoneNumber: phoneNumber?.isNotEmpty == true ? phoneNumber : null);
       
       setState(() {
         _dataPlans = plans;
@@ -144,13 +207,9 @@ class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
     }
   }
 
-  /// Check if both network and phone are ready, then load plans
+  /// Load plans when network is selected (phone number is optional)
   void _loadDataPlansIfReady() {
-    final phoneNumber = _phoneController.text.trim().isNotEmpty
-        ? _phoneController.text.trim()
-        : ref.read(userProvider).user?['phone'] as String?;
-    
-    if (_selectedNetwork != null && phoneNumber != null && phoneNumber.isNotEmpty) {
+    if (_selectedNetwork != null) {
       _loadDataPlans(_selectedNetwork!);
     }
   }
@@ -176,10 +235,19 @@ class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
     });
 
     try {
-      final dataPlan = _selectedPlan!['code'] as String? ?? 
+      // Use planCode (from Payscribe) or code as fallback - this is the plan_code needed for purchase
+      final dataPlan = _selectedPlan!['planCode'] as String? ?? 
+                      _selectedPlan!['code'] as String? ?? 
                       _selectedPlan!['name'] as String? ?? 
-                      _selectedPlan!['data_plan'] as String? ?? 
                       '';
+      
+      if (dataPlan.isEmpty) {
+        MinimalToast.showError(context, message: 'Invalid data plan selected');
+        setState(() {
+          _isLoading = false;
+        });
+        return;
+      }
       
       final planAmount = (_selectedPlan!['amount'] as num?)?.toDouble() ?? 0.0;
       
@@ -198,6 +266,15 @@ class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
           _isLoading = false;
         });
         return;
+      }
+
+      // Check and verify transaction PIN
+      final pinVerified = await _verifyTransactionPin();
+      if (!pinVerified) {
+        setState(() {
+          _isLoading = false;
+        });
+        return; // User cancelled or PIN verification failed
       }
 
       final result = await _service.purchaseData(
@@ -393,8 +470,8 @@ class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
                         _selectedPlan = null;
                       });
                       if (value != null) {
-                        // Reload plans when network changes (if phone is available)
-                        _loadDataPlansIfReady();
+                        // Reload plans when network changes (phone number is optional)
+                        _loadDataPlans(value);
                       }
                     },
                   ),
@@ -444,9 +521,9 @@ class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
               fillColor: AppTheme.surfaceColor,
             ),
             onEditingComplete: () {
-              // Reload plans when user finishes editing phone number
+              // Reload plans when user finishes editing phone number (optional, but may get better plans)
               if (_selectedNetwork != null) {
-                _loadDataPlansIfReady();
+                _loadDataPlans(_selectedNetwork!);
               }
             },
           ),
@@ -466,7 +543,7 @@ class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
               if (_selectedNetwork != null && !_isLoadingPlans)
                 TextButton.icon(
                   onPressed: () {
-                    _loadDataPlansIfReady();
+                    _loadDataPlans(_selectedNetwork!);
                   },
                   icon: Icon(
                     Icons.refresh,
@@ -484,7 +561,7 @@ class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
           ),
           const SizedBox(height: 8),
           InkWell(
-            onTap: () {
+                          onTap: () {
               if (_selectedNetwork == null) {
                 MinimalToast.showError(context, message: 'Please select a network first');
                 return;
@@ -498,38 +575,38 @@ class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
                 return;
               }
               _showDataPlanBottomSheet();
-            },
-            child: Container(
+                          },
+                          child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              decoration: BoxDecoration(
+                            decoration: BoxDecoration(
                 color: AppTheme.surfaceColor,
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(
+                              border: Border.all(
                   color: _selectedPlan != null
-                      ? AppTheme.primaryColor
-                      : AppTheme.borderColor.withOpacity(0.5),
+                                    ? AppTheme.primaryColor
+                                    : AppTheme.borderColor.withOpacity(0.5),
                   width: _selectedPlan != null ? 1.5 : 1,
-                ),
-              ),
-              child: Row(
-                children: [
+                              ),
+                            ),
+                            child: Row(
+                              children: [
                   Icon(
                     Icons.data_usage,
                     color: _selectedPlan != null
-                        ? AppTheme.primaryColor
+                                        ? AppTheme.primaryColor
                         : AppTheme.textSecondary,
-                    size: 20,
-                  ),
+                                    size: 20,
+                                  ),
                   const SizedBox(width: 12),
-                  Expanded(
+                                Expanded(
                     child: _selectedPlan != null
                         ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
                                 _selectedPlan!['name'] as String? ?? 'Unknown Plan',
                                 style: AppTheme.bodyMedium.copyWith(
-                                  fontWeight: FontWeight.w600,
+                                          fontWeight: FontWeight.w600,
                                   fontSize: 14,
                                 ),
                               ),
@@ -574,7 +651,7 @@ class _DataPurchaseScreenState extends ConsumerState<DataPurchaseScreen> {
                 ],
               ),
             ),
-          ),
+                    ),
           const SizedBox(height: 24),
 
           // Wallet Balance Display
@@ -846,7 +923,7 @@ class _DataPlanBottomSheet extends StatelessWidget {
                         ),
                       );
                     },
-                  ),
+            ),
           ),
         ],
       ),

@@ -5,6 +5,7 @@ import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/core/constants/app_constants.dart';
 import 'package:mobile_app/features/auth/presentation/widgets/auth_text_field.dart';
 import 'package:mobile_app/shared/widgets/widgets.dart';
+import 'package:mobile_app/shared/widgets/minimal_toast.dart';
 import 'package:mobile_app/core/providers/api_client_provider.dart';
 import 'package:mobile_app/features/auth/presentation/screens/verify_otp_screen.dart';
 
@@ -52,14 +53,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             ),
           );
         } else if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                response['message'] ?? 'Failed to send reset link',
-              ),
-              backgroundColor: AppTheme.errorColor,
-              duration: const Duration(seconds: 3),
-            ),
+          MinimalToast.showError(
+            context,
+            message: response['message'] ?? 'Failed to send reset link',
+            position: ToastPosition.center,
           );
         }
       } catch (e) {
@@ -67,12 +64,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           final errorMessage = e is String 
               ? e 
               : 'Network error. Please check your connection.';
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMessage),
-              backgroundColor: AppTheme.errorColor,
-              duration: const Duration(seconds: 3),
-            ),
+          MinimalToast.showError(
+            context,
+            message: errorMessage,
+            position: ToastPosition.center,
           );
         }
       } finally {

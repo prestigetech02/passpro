@@ -64,7 +64,7 @@ class AirtimeDataService {
   }
 
   /// Get available data plans for a network
-  /// Note: Phone number is required by SmartSMS API
+  /// Note: Phone number is optional (Payscribe doesn't require it)
   Future<List<Map<String, dynamic>>> getDataPlans(String network, {String? phoneNumber}) async {
     try {
       // Build query parameters

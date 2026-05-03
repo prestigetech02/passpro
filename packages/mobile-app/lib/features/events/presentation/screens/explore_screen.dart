@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/core/services/event_service.dart';
 import 'package:mobile_app/core/services/category_service.dart';
 import 'package:mobile_app/core/utils/event_mapper.dart';
-import 'package:mobile_app/features/events/presentation/widgets/popular_event_card.dart';
 import 'package:mobile_app/features/events/presentation/screens/event_details_screen.dart';
 import 'package:mobile_app/shared/widgets/filter_selection_bottom_sheet.dart';
 import 'package:mobile_app/shared/widgets/minimal_toast.dart';
@@ -26,12 +26,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with AutomaticKee
   final EventService _eventService = EventService();
   final CategoryService _categoryService = CategoryService();
   
-  String _selectedLocation = 'Nigeria';
+  String? _selectedLocation; // null means "All Locations"
   String? _selectedCategory;
   String? _selectedDateRange;
   String? _selectedPriceRange;
 
   final List<String> _locations = [
+    'All Locations',
     'Nigeria',
     'Ghana',
     'South Africa',
@@ -133,9 +134,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with AutomaticKee
         final country = event['location_country'] as String? ?? '';
         final categoryName = event['category_name'] as String? ?? '';
         
-        // Get minimum price from tickets (if available)
+        // Get display price (inclusive of platform fees) from backend, fallback to min_price
         double minPrice = 0.0;
-        if (event['min_price'] != null) {
+        if (event['display_price'] != null) {
+          if (event['display_price'] is num) {
+            minPrice = (event['display_price'] as num).toDouble();
+          } else if (event['display_price'] is String) {
+            minPrice = double.tryParse(event['display_price']) ?? 0.0;
+          }
+        } else if (event['min_price'] != null) {
+          // Fallback to min_price if display_price is not available
           if (event['min_price'] is num) {
             minPrice = (event['min_price'] as num).toDouble();
           } else if (event['min_price'] is String) {
@@ -157,6 +165,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with AutomaticKee
           'description': event['description'] as String? ?? '',
           'attendeeCount': event['attendee_count'] as int? ?? 0,
           'isBookmarked': event['is_bookmarked'] as bool? ?? false,
+          'isFeatured': _parseBoolean(event['is_featured']),
         };
       }).toList();
 
@@ -200,10 +209,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with AutomaticKee
     
     // Compute filtered events
     final filtered = _allEvents.where((event) {
-      // Filter by location (country)
-      final eventCountry = event['country'] as String? ?? '';
-      if (eventCountry != _selectedLocation) {
-        return false;
+      // Filter by location (country) - only if a location is selected
+      if (_selectedLocation != null && _selectedLocation != 'All Locations') {
+        final eventCountry = event['country'] as String? ?? '';
+        if (eventCountry != _selectedLocation) {
+          return false;
+        }
       }
 
       // Filter by category
@@ -265,6 +276,27 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with AutomaticKee
       return true;
     }).toList();
     
+    // Sort events: featured events first, then by start date
+    filtered.sort((a, b) {
+      final aFeatured = (a['isFeatured'] as bool?) ?? false;
+      final bFeatured = (b['isFeatured'] as bool?) ?? false;
+      
+      // Featured events first
+      if (aFeatured && !bFeatured) return -1;
+      if (!aFeatured && bFeatured) return 1;
+      
+      // If both are featured or both are not, sort by start date
+      final aDate = a['startDate'] as DateTime?;
+      final bDate = b['startDate'] as DateTime?;
+      
+      if (aDate != null && bDate != null) {
+        return aDate.compareTo(bDate);
+      }
+      if (aDate != null) return -1;
+      if (bDate != null) return 1;
+      return 0;
+    });
+    
     // Cache the result
     _cachedFilteredEvents = filtered;
     _lastFilterKey = filterKey;
@@ -282,11 +314,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with AutomaticKee
       context: context,
       title: 'Select Location',
       options: _locations,
-      selectedOption: _selectedLocation,
+      selectedOption: _selectedLocation ?? 'All Locations',
       icon: Icons.location_on,
       onOptionSelected: (location) {
         setState(() {
-          _selectedLocation = location;
+          _selectedLocation = (location == 'All Locations') ? null : location;
           _cachedFilteredEvents = null; // Clear cache when filter changes
         });
         // Reload events when location changes
@@ -437,122 +469,108 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with AutomaticKee
       body: SafeArea(
         child: Column(
           children: [
-            // Location Dropdown Header
+            // Filter Section - Redesigned
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
               decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppTheme.darkSurfaceColor
-                    : Colors.white,
-                border: Border(
-                  bottom: BorderSide(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? AppTheme.darkBorderColor
-                        : AppTheme.borderColor,
-                    width: 1,
-                  ),
+                color: Colors.white,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white,
+                    Colors.white.withOpacity(0.97),
+                  ],
                 ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Location Section
                   Text(
                     'Find an event in:',
                     style: AppTheme.bodySmall.copyWith(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppTheme.darkTextSecondary
-                          : AppTheme.textSecondary,
-                      fontSize: 13,
+                      color: AppTheme.textSecondary.withOpacity(0.7),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0.3,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  GestureDetector(
+                  const SizedBox(height: 10),
+                  InkWell(
                     onTap: _showLocationDropdown,
+                    borderRadius: BorderRadius.circular(16),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       decoration: BoxDecoration(
-                        border: Border.all(
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? AppTheme.darkBorderColor
-                              : AppTheme.borderColor,
-                        ),
-                        borderRadius: BorderRadius.circular(8),
+                        color: AppTheme.primaryColor.withOpacity(0.05),
+                        borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.location_on,
-                            color: AppTheme.primaryColor,
-                            size: 20,
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Icon(
+                              Icons.location_on_rounded,
+                              color: AppTheme.primaryColor,
+                              size: 20,
+                            ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              _selectedLocation,
+                              _selectedLocation ?? 'All Locations',
                               style: AppTheme.bodyLarge.copyWith(
-                                color: Theme.of(context).brightness == Brightness.dark
-                                    ? AppTheme.darkTextPrimary
-                                    : AppTheme.textPrimary,
+                                color: AppTheme.textPrimary,
                                 fontWeight: FontWeight.w600,
+                                fontSize: 15,
                               ),
                             ),
                           ),
                           Icon(
-                            Icons.keyboard_arrow_down,
-                            color: Theme.of(context).brightness == Brightness.dark
-                                ? AppTheme.darkTextSecondary
-                                : AppTheme.textSecondary,
+                            Icons.keyboard_arrow_down_rounded,
+                            color: AppTheme.textSecondary.withOpacity(0.6),
+                            size: 24,
                           ),
                         ],
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
-            // Filter Tabs
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppTheme.darkSurfaceColor
-                    : Colors.white,
-                border: Border(
-                  bottom: BorderSide(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? AppTheme.darkBorderColor
-                        : AppTheme.borderColor,
-                    width: 1,
-                  ),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _buildFilterChip(
-                      label: _getFilterDisplayText(FilterType.category),
-                      icon: Icons.category_outlined,
-                      isSelected: _selectedCategory != null,
-                      onTap: () => _showFilterOptions(FilterType.category),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildFilterChip(
-                      label: _getFilterDisplayText(FilterType.date),
-                      icon: Icons.calendar_today_outlined,
-                      isSelected: _selectedDateRange != null,
-                      onTap: () => _showFilterOptions(FilterType.date),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildFilterChip(
-                      label: _getFilterDisplayText(FilterType.price),
-                      icon: Icons.attach_money_outlined,
-                      isSelected: _selectedPriceRange != null,
-                      onTap: () => _showFilterOptions(FilterType.price),
-                    ),
+                  const SizedBox(height: 20),
+                  // Filter Buttons
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildFilterChip(
+                          label: _getFilterDisplayText(FilterType.category),
+                          icon: Icons.category_outlined,
+                          isSelected: _selectedCategory != null,
+                          onTap: () => _showFilterOptions(FilterType.category),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildFilterChip(
+                          label: _getFilterDisplayText(FilterType.date),
+                          icon: Icons.calendar_today_outlined,
+                          isSelected: _selectedDateRange != null,
+                          onTap: () => _showFilterOptions(FilterType.date),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildFilterChip(
+                          label: _getFilterDisplayText(FilterType.price),
+                          icon: Icons.attach_money_outlined,
+                          isSelected: _selectedPriceRange != null,
+                          onTap: () => _showFilterOptions(FilterType.price),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -629,22 +647,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with AutomaticKee
                       padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
-                        crossAxisSpacing: 8,
+                        crossAxisSpacing: 6,
                         mainAxisSpacing: 16,
-                        childAspectRatio: 0.75,
+                        childAspectRatio: 0.8, // 4:5 aspect ratio (width/height = 4/5 = 0.8)
                       ),
                       itemCount: _filteredEvents.length,
                       itemBuilder: (context, index) {
                         final event = _filteredEvents[index];
-                        return PopularEventCard(
-                                    id: event['id'] as String,
-                                    title: event['title'] as String,
-                                    coverImageUrl: event['coverImageUrl'] as String? ?? '',
-                                    location: event['location'] as String? ?? '',
-                          onTap: () {
-                                      _navigateToEventDetails(event);
-                          },
-                        );
+                        return _buildGridEventCard(event);
                       },
                               ),
                     ),
@@ -661,54 +671,213 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> with AutomaticKee
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppTheme.primaryColor.withOpacity(0.1)
-              : Theme.of(context).brightness == Brightness.dark
-                  ? AppTheme.darkBackgroundColor
-                  : AppTheme.surfaceColor,
-          border: Border.all(
-            color: isSelected
-                ? AppTheme.primaryColor
-                : Theme.of(context).brightness == Brightness.dark
-                    ? AppTheme.darkBorderColor
-                    : AppTheme.borderColor,
-          ),
-          borderRadius: BorderRadius.circular(8),
+              ? AppTheme.primaryColor
+              : AppTheme.surfaceColor.withOpacity(0.6),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               icon,
               size: 16,
               color: isSelected
-                  ? AppTheme.primaryColor
-                  : Theme.of(context).brightness == Brightness.dark
-                      ? AppTheme.darkTextSecondary
-                      : AppTheme.textSecondary,
+                  ? Colors.white
+                  : AppTheme.textSecondary.withOpacity(0.7),
             ),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
                 label,
-                style: AppTheme.bodySmall.copyWith(
+                style: AppTheme.bodyMedium.copyWith(
                   color: isSelected
-                      ? AppTheme.primaryColor
-                      : Theme.of(context).brightness == Brightness.dark
-                          ? AppTheme.darkTextSecondary
-                          : AppTheme.textSecondary,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                      ? Colors.white
+                      : AppTheme.textSecondary.withOpacity(0.8),
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                  fontSize: 13,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // Helper method to parse boolean from backend (handles int 0/1, bool, or string)
+  bool _parseBoolean(dynamic value) {
+    if (value == null) return false;
+    if (value is bool) return value;
+    if (value is int) return value == 1;
+    if (value is String) {
+      return value.toLowerCase() == 'true' || value == '1';
+    }
+    return false;
+  }
+
+  // Build event card for grid view (without fixed width/height)
+  Widget _buildGridEventCard(Map<String, dynamic> event) {
+    return GestureDetector(
+      onTap: () => _navigateToEventDetails(event),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Event Image
+              (event['coverImageUrl'] as String? ?? '').isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: (event['coverImageUrl'] as String? ?? '').trim(),
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        color: AppTheme.surfaceColor,
+                        child: const Center(
+                          child: CircularProgressIndicator(),
+                        ),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: AppTheme.surfaceColor,
+                        child: Icon(
+                          Icons.event,
+                          size: 48,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    )
+                  : Container(
+                      color: AppTheme.surfaceColor,
+                      child: Icon(
+                        Icons.event,
+                        size: 48,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+              // Featured Badge
+              if ((event['isFeatured'] as bool?) ?? false)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryColor,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.2),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.star_rounded,
+                          size: 12,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Featured',
+                          style: AppTheme.bodySmall.copyWith(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              // Gradient Overlay
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.7),
+                    ],
+                  ),
+                ),
+              ),
+              // Content at Bottom
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Location (if provided)
+                      if (event['location'] != null) ...[
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_on,
+                              size: 12,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                event['location'] as String,
+                                style: AppTheme.bodySmall.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                      // Title
+                      Text(
+                        event['title'] as String? ?? '',
+                        style: AppTheme.bodyMedium.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

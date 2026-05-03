@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
@@ -127,17 +128,55 @@ class _BannerCarouselStateful extends StatefulWidget {
 class _BannerCarouselStatefulState extends State<_BannerCarouselStateful> {
   late PageController _pageController;
   int _currentPage = 0;
+  Timer? _autoSlideTimer;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
+    _startAutoSlide();
   }
 
   @override
   void dispose() {
+    _autoSlideTimer?.cancel();
     _pageController.dispose();
     super.dispose();
+  }
+
+  void _startAutoSlide() {
+    // Only auto-slide if there are multiple banners
+    if (widget.banners.length <= 1) return;
+
+    _autoSlideTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      if (_currentPage < widget.banners.length - 1) {
+        _currentPage++;
+      } else {
+        _currentPage = 0; // Loop back to first banner
+      }
+
+      if (_pageController.hasClients) {
+        _pageController.animateToPage(
+          _currentPage,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
+  void _onPageChanged(int index) {
+    setState(() {
+      _currentPage = index;
+    });
+    // Reset auto-slide timer when user manually swipes
+    _autoSlideTimer?.cancel();
+    _startAutoSlide();
   }
 
   @override
@@ -147,14 +186,10 @@ class _BannerCarouselStatefulState extends State<_BannerCarouselStateful> {
       child: Column(
         children: [
           Expanded(
-            child: PageView.builder(
+            child:             PageView.builder(
               controller: _pageController,
               itemCount: widget.banners.length,
-              onPageChanged: (index) {
-                setState(() {
-                  _currentPage = index;
-                });
-              },
+              onPageChanged: _onPageChanged,
               itemBuilder: (context, index) {
                 final banner = widget.banners[index];
                 final imageUrl = banner['imageUrl'] ?? '';

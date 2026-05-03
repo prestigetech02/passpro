@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useQuery } from 'react-query';
+import { useQuery, useMutation, useQueryClient } from 'react-query';
 import api from '@/lib/api';
 import {
   LineChart,
@@ -74,7 +74,30 @@ const getTransactionTypeLabel = (type: string) => {
   return labels[type] || type.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
 };
 
+interface WithdrawalRequest {
+  id: string;
+  user_id: string;
+  user_name?: string;
+  user_email?: string;
+  user_role?: string;
+  wallet_id: string;
+  amount: number;
+  fee: number;
+  net_amount: number;
+  bank_name: string;
+  account_number: string;
+  account_name: string;
+  bank_code?: string;
+  status: 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled';
+  admin_notes?: string;
+  payment_reference?: string;
+  processed_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export default function PaymentsPage() {
+  const [activeTab, setActiveTab] = useState<'analytics' | 'withdrawals'>('analytics');
   const [dateRange, setDateRange] = useState({
     startDate: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
     endDate: new Date().toISOString().split('T')[0],
@@ -83,6 +106,14 @@ export default function PaymentsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const transactionsPerPage = 20;
+  
+  // Withdrawal filters
+  const [withdrawalStatusFilter, setWithdrawalStatusFilter] = useState<string>('all');
+  const [withdrawalSearch, setWithdrawalSearch] = useState<string>('');
+  const [withdrawalPage, setWithdrawalPage] = useState(1);
+  const withdrawalsPerPage = 20;
+  const [selectedWithdrawal, setSelectedWithdrawal] = useState<WithdrawalRequest | null>(null);
+  const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
 
   // Fetch payment stats
   const { data: stats, isLoading: statsLoading, refetch: refetchStats } = useQuery<PaymentStats>(
@@ -159,7 +190,75 @@ export default function PaymentsPage() {
       ].filter((item) => item.value > 0)
     : [];
 
-  if (statsLoading) {
+  const queryClient = useQueryClient();
+
+  // Fetch withdrawal requests
+  const { data: withdrawalsData, isLoading: withdrawalsLoading, refetch: refetchWithdrawals } = useQuery<{
+    data: WithdrawalRequest[];
+    count: number;
+    total: number;
+  }>(
+    ['withdrawal-requests', withdrawalStatusFilter, withdrawalSearch, withdrawalPage],
+    async () => {
+      const params: any = {
+        limit: withdrawalsPerPage,
+        offset: (withdrawalPage - 1) * withdrawalsPerPage,
+      };
+      if (withdrawalStatusFilter !== 'all') params.status = withdrawalStatusFilter;
+      if (withdrawalSearch) params.search = withdrawalSearch;
+
+      const response = await api.get('/wallet/admin/withdrawals', { params });
+      return response.data;
+    }
+  );
+
+  // Update withdrawal status mutation
+  const updateWithdrawalStatusMutation = useMutation(
+    async (data: { id: string; status: string; admin_notes?: string; payment_reference?: string }) => {
+      const response = await api.put(`/wallet/admin/withdrawals/${data.id}/status`, {
+        status: data.status,
+        admin_notes: data.admin_notes,
+        payment_reference: data.payment_reference,
+      });
+      return response.data;
+    },
+    {
+      onSuccess: () => {
+        queryClient.invalidateQueries('withdrawal-requests');
+        setIsStatusModalOpen(false);
+        setSelectedWithdrawal(null);
+      },
+    }
+  );
+
+  const withdrawals = withdrawalsData?.data || [];
+  const totalWithdrawalPages = withdrawalsData?.total
+    ? Math.ceil(withdrawalsData.total / withdrawalsPerPage)
+    : 0;
+
+  const getStatusColor = (status: string) => {
+    const colors: Record<string, string> = {
+      pending: 'bg-yellow-100 text-yellow-800',
+      processing: 'bg-blue-100 text-blue-800',
+      completed: 'bg-green-100 text-green-800',
+      failed: 'bg-red-100 text-red-800',
+      cancelled: 'bg-gray-100 text-gray-800',
+    };
+    return colors[status] || 'bg-gray-100 text-gray-800';
+  };
+
+  const handleUpdateStatus = (status: string, adminNotes?: string, paymentReference?: string) => {
+    if (selectedWithdrawal) {
+      updateWithdrawalStatusMutation.mutate({
+        id: selectedWithdrawal.id,
+        status,
+        admin_notes: adminNotes,
+        payment_reference: paymentReference,
+      });
+    }
+  };
+
+  if (statsLoading && activeTab === 'analytics') {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
@@ -178,6 +277,36 @@ export default function PaymentsPage() {
           <h1 className="text-2xl font-bold text-gray-900">Payment Management</h1>
           <p className="text-sm text-gray-600 mt-1">Comprehensive payment analytics and revenue insights</p>
         </div>
+
+        {/* Tabs */}
+        <div className="mb-6 border-b border-gray-200">
+          <nav className="-mb-px flex space-x-8">
+            <button
+              onClick={() => setActiveTab('analytics')}
+              className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                activeTab === 'analytics'
+                  ? 'border-passpro-orange-500 text-passpro-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              Revenue Analytics
+            </button>
+            <button
+              onClick={() => setActiveTab('withdrawals')}
+              className={`py-4 px-1 border-b-2 font-medium text-sm ${
+                activeTab === 'withdrawals'
+                  ? 'border-passpro-orange-500 text-passpro-orange-600'
+                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+              }`}
+            >
+              Withdrawal Requests
+            </button>
+          </nav>
+        </div>
+
+        {/* Analytics Tab Content */}
+        {activeTab === 'analytics' && (
+          <>
 
         {/* Date Range Selector */}
         <div className="mb-6 flex items-center space-x-4">
@@ -208,12 +337,12 @@ export default function PaymentsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-gray-600">Total Revenue</p>
-                  <p className="text-3xl font-bold text-gray-900 mt-1">
+                  <p className="text-[20px] font-bold text-gray-900 mt-1">
                     {formatCurrency(stats.summary.totalRevenue)}
                   </p>
                 </div>
-                <div className="w-16 h-16 bg-green-100 rounded-lg flex items-center justify-center">
-                  <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                  <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
@@ -223,12 +352,12 @@ export default function PaymentsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-gray-600">Total Expenses</p>
-                  <p className="text-3xl font-bold text-gray-900 mt-1">
+                  <p className="text-[20px] font-bold text-gray-900 mt-1">
                     {formatCurrency(stats.summary.totalExpenses)}
                   </p>
                 </div>
-                <div className="w-16 h-16 bg-red-100 rounded-lg flex items-center justify-center">
-                  <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                  <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
                   </svg>
                 </div>
@@ -238,12 +367,12 @@ export default function PaymentsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-gray-600">Net Revenue</p>
-                  <p className={`text-3xl font-bold mt-1 ${stats.summary.netRevenue >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  <p className={`text-[20px] font-bold mt-1 ${stats.summary.netRevenue >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                     {formatCurrency(stats.summary.netRevenue)}
                   </p>
                 </div>
-                <div className="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center">
-                  <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                  <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                   </svg>
                 </div>
@@ -538,6 +667,259 @@ export default function PaymentsPage() {
             </div>
           )}
         </div>
+          </>
+        )}
+
+        {/* Withdrawals Tab Content */}
+        {activeTab === 'withdrawals' && (
+          <div>
+            {/* Filters */}
+            <div className="mb-6 flex items-center space-x-4">
+              <div className="flex-1">
+                <input
+                  type="text"
+                  placeholder="Search by name, email, or account number..."
+                  value={withdrawalSearch}
+                  onChange={(e) => {
+                    setWithdrawalSearch(e.target.value);
+                    setWithdrawalPage(1);
+                  }}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-passpro-orange-500 focus:border-transparent outline-none"
+                />
+              </div>
+              <div>
+                <select
+                  value={withdrawalStatusFilter}
+                  onChange={(e) => {
+                    setWithdrawalStatusFilter(e.target.value);
+                    setWithdrawalPage(1);
+                  }}
+                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-passpro-orange-500 focus:border-transparent outline-none"
+                >
+                  <option value="all">All Status</option>
+                  <option value="pending">Pending</option>
+                  <option value="processing">Processing</option>
+                  <option value="completed">Completed</option>
+                  <option value="failed">Failed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Withdrawals Table */}
+            {withdrawalsLoading ? (
+              <div className="flex items-center justify-center h-64">
+                <div className="text-center">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-passpro-orange-500 mx-auto mb-4"></div>
+                  <p className="text-gray-600">Loading withdrawal requests...</p>
+                </div>
+              </div>
+            ) : withdrawals.length === 0 ? (
+              <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
+                <p className="text-gray-600">No withdrawal requests found</p>
+              </div>
+            ) : (
+              <>
+                <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          User
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Amount
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Bank Details
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Status
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Date
+                        </th>
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          Actions
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {withdrawals.map((withdrawal) => (
+                        <tr key={withdrawal.id} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div>
+                              <div className="text-sm font-medium text-gray-900">
+                                {withdrawal.user_name || 'N/A'}
+                              </div>
+                              <div className="text-sm text-gray-500">{withdrawal.user_email}</div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div>
+                              <div className="text-sm font-medium text-gray-900">
+                                {formatCurrency(withdrawal.net_amount)}
+                              </div>
+                              <div className="text-xs text-gray-500">
+                                Fee: {formatCurrency(withdrawal.fee)} | Gross: {formatCurrency(withdrawal.amount)}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div>
+                              <div className="text-sm text-gray-900">{withdrawal.bank_name}</div>
+                              <div className="text-sm text-gray-500">
+                                {withdrawal.account_name} - {withdrawal.account_number}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span
+                              className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(
+                                withdrawal.status
+                              )}`}
+                            >
+                              {withdrawal.status}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {formatDate(withdrawal.created_at)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <button
+                              onClick={() => {
+                                setSelectedWithdrawal(withdrawal);
+                                setIsStatusModalOpen(true);
+                              }}
+                              className="text-passpro-orange-600 hover:text-passpro-orange-900"
+                            >
+                              Update Status
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination */}
+                {totalWithdrawalPages > 1 && (
+                  <div className="mt-6 flex items-center justify-between">
+                    <div className="text-sm text-gray-700">
+                      Page {withdrawalPage} of {totalWithdrawalPages}
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <button
+                        onClick={() => setWithdrawalPage((prev) => Math.max(1, prev - 1))}
+                        disabled={withdrawalPage === 1}
+                        className="px-4 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                      >
+                        Previous
+                      </button>
+                      <button
+                        onClick={() => setWithdrawalPage((prev) => Math.min(totalWithdrawalPages, prev + 1))}
+                        disabled={withdrawalPage === totalWithdrawalPages}
+                        className="px-4 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Status Update Modal */}
+            {isStatusModalOpen && selectedWithdrawal && (
+              <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+                  <h3 className="text-lg font-bold text-gray-900 mb-4">Update Withdrawal Status</h3>
+                  <div className="mb-4">
+                    <p className="text-sm text-gray-600 mb-2">
+                      <strong>User:</strong> {selectedWithdrawal.user_name} ({selectedWithdrawal.user_email})
+                    </p>
+                    <p className="text-sm text-gray-600 mb-2">
+                      <strong>Net Amount (to receive):</strong> {formatCurrency(selectedWithdrawal.net_amount)}
+                    </p>
+                    <p className="text-sm text-gray-600 mb-2">
+                      <strong>Fee:</strong> {formatCurrency(selectedWithdrawal.fee)}
+                    </p>
+                    <p className="text-sm text-gray-600 mb-2">
+                      <strong>Total (gross):</strong> {formatCurrency(selectedWithdrawal.amount)}
+                    </p>
+                    <p className="text-sm text-gray-600 mb-2">
+                      <strong>Bank:</strong> {selectedWithdrawal.bank_name} - {selectedWithdrawal.account_number}
+                    </p>
+                    <p className="text-sm text-gray-600 mb-4">
+                      <strong>Current Status:</strong> {selectedWithdrawal.status}
+                    </p>
+                  </div>
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">New Status</label>
+                    <select
+                      id="status"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-passpro-orange-500 focus:border-transparent outline-none"
+                      defaultValue={selectedWithdrawal.status}
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="processing">Processing</option>
+                      <option value="completed">Completed</option>
+                      <option value="failed">Failed</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </div>
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Payment Reference (Optional)</label>
+                    <input
+                      type="text"
+                      id="payment_reference"
+                      placeholder="Enter payment reference"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-passpro-orange-500 focus:border-transparent outline-none"
+                      defaultValue={selectedWithdrawal.payment_reference || ''}
+                    />
+                  </div>
+                  <div className="mb-4">
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Admin Notes (Optional)</label>
+                    <textarea
+                      id="admin_notes"
+                      rows={3}
+                      placeholder="Enter admin notes"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-passpro-orange-500 focus:border-transparent outline-none"
+                      defaultValue={selectedWithdrawal.admin_notes || ''}
+                    />
+                  </div>
+                  <div className="flex items-center justify-end space-x-3">
+                    <button
+                      onClick={() => {
+                        setIsStatusModalOpen(false);
+                        setSelectedWithdrawal(null);
+                      }}
+                      className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => {
+                        const statusSelect = document.getElementById('status') as HTMLSelectElement;
+                        const paymentRefInput = document.getElementById('payment_reference') as HTMLInputElement;
+                        const adminNotesInput = document.getElementById('admin_notes') as HTMLTextAreaElement;
+                        handleUpdateStatus(
+                          statusSelect.value,
+                          adminNotesInput.value || undefined,
+                          paymentRefInput.value || undefined
+                        );
+                      }}
+                      disabled={updateWithdrawalStatusMutation.isLoading}
+                      className="px-4 py-2 bg-passpro-orange-500 text-white rounded-lg hover:bg-passpro-orange-600 disabled:opacity-50"
+                    >
+                      {updateWithdrawalStatusMutation.isLoading ? 'Updating...' : 'Update Status'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

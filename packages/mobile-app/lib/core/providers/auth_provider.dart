@@ -98,12 +98,16 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
 
       if (response['success'] == true) {
-        final accessToken = response['data']['accessToken'];
-        final refreshToken = response['data']['refreshToken'];
+        // Laravel Sanctum returns 'token' instead of 'accessToken'
+        // Support both formats for backward compatibility
+        final accessToken = response['data']['token'] ?? response['data']['accessToken'];
+        final refreshToken = response['data']['refreshToken']; // May be null (Laravel Sanctum doesn't use refresh tokens)
         final user = response['data']['user'];
 
         await storage.write(key: AppConstants.accessTokenKey, value: accessToken);
-        await storage.write(key: AppConstants.refreshTokenKey, value: refreshToken);
+        if (refreshToken != null) {
+          await storage.write(key: AppConstants.refreshTokenKey, value: refreshToken);
+        }
         await storage.write(key: AppConstants.userDataKey, value: jsonEncode(user));
 
         state = state.copyWith(
@@ -163,14 +167,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       if (response['success'] == true) {
         final data = response['data'];
-        final accessToken = data?['accessToken'];
-        final refreshToken = data?['refreshToken'];
+        // Laravel Sanctum returns 'token' instead of 'accessToken'
+        // Support both formats for backward compatibility
+        final accessToken = data?['token'] ?? data?['accessToken'];
+        final refreshToken = data?['refreshToken']; // May be null (Laravel Sanctum doesn't use refresh tokens)
         final user = data?['user'];
 
         // If tokens are provided (only after email verification), store them
-        if (accessToken != null && refreshToken != null && user != null) {
+        // Laravel registration doesn't return tokens - user must verify email first
+        if (accessToken != null && user != null) {
           await storage.write(key: AppConstants.accessTokenKey, value: accessToken);
-          await storage.write(key: AppConstants.refreshTokenKey, value: refreshToken);
+          if (refreshToken != null) {
+            await storage.write(key: AppConstants.refreshTokenKey, value: refreshToken);
+          }
           await storage.write(key: AppConstants.userDataKey, value: jsonEncode(user));
 
           state = state.copyWith(

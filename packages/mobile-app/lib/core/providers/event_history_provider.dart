@@ -175,10 +175,10 @@ class EventHistoryNotifier extends StateNotifier<EventHistoryState> {
       'date': eventStartDate,
       'venue': backendEvent['venue']?.toString() ?? '',
       'location': locationString,
-      'ticketCount': backendEvent['tickets_purchased'] as int? ?? 0,
+      'ticketCount': _parseInt(backendEvent['tickets_purchased']) ?? 0,
       'status': 'attended', // All events in history are attended
       'rating': 0, // TODO: Get from ratings API when available
-      'totalSpent': (backendEvent['total_spent'] as num?)?.toDouble() ?? 0.0,
+      'totalSpent': _parseDouble(backendEvent['total_spent']) ?? 0.0,
       'categoryName': backendEvent['category_name']?.toString() ?? '',
       'description': backendEvent['description']?.toString() ?? '',
       'endDate': _parseDateTime(backendEvent['end_date']),
@@ -196,6 +196,24 @@ class EventHistoryNotifier extends StateNotifier<EventHistoryState> {
     } catch (e) {
       return null;
     }
+  }
+
+  /// Safely parse integer from various formats (int, double, string)
+  int? _parseInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  /// Safely parse double from various formats (int, double, string)
+  double? _parseDouble(dynamic value) {
+    if (value == null) return null;
+    if (value is double) return value;
+    if (value is num) return value.toDouble();
+    if (value is String) return double.tryParse(value);
+    return null;
   }
 }
 

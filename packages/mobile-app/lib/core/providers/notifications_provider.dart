@@ -64,8 +64,13 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
 
     try {
       final response = await _notificationService.getNotifications();
-      final notifications = (response['notifications'] as List).cast<Map<String, dynamic>>();
-      final unreadCount = response['unreadCount'] as int? ?? 0;
+      // Service returns: { notifications: [...], pagination: {...} }
+      final notifications = (response['notifications'] as List? ?? [])
+          .cast<Map<String, dynamic>>();
+      // Calculate unread count from notifications
+      final unreadCount = notifications
+          .where((n) => n['read'] != true && n['read'] != 1)
+          .length;
 
       state = state.copyWith(
         notifications: notifications,
@@ -88,8 +93,13 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
     state = state.copyWith(isRefreshing: true);
     try {
       final response = await _notificationService.getNotifications();
-      final notifications = (response['notifications'] as List).cast<Map<String, dynamic>>();
-      final unreadCount = response['unreadCount'] as int? ?? 0;
+      // Service returns: { notifications: [...], pagination: {...} }
+      final notifications = (response['notifications'] as List? ?? [])
+          .cast<Map<String, dynamic>>();
+      // Calculate unread count from notifications
+      final unreadCount = notifications
+          .where((n) => n['read'] != true && n['read'] != 1)
+          .length;
 
       state = state.copyWith(
         notifications: notifications,

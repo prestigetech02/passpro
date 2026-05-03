@@ -341,6 +341,16 @@ const navigation: NavSection[] = [
           return response.data;
         },
       },
+      { 
+        name: 'Platform Fees', 
+        href: '/settings/platform-fees', 
+        icon: null,
+        prefetchQuery: 'platform-fees',
+        prefetchFn: async () => {
+          const response = await api.get('/platform-fees?include_inactive=true');
+          return response.data;
+        },
+      },
     ],
   },
 ];

@@ -25,12 +25,25 @@ class OrganizerService {
   }
 
   /// Get my events (for logged-in organizer)
+  /// Returns empty list if user is not an organizer (403 Forbidden)
   Future<List<Map<String, dynamic>>> getMyEvents() async {
     try {
       final response = await _apiClient.get('/events/my-events');
       final data = response['data'] as List<dynamic>;
       return data.map((item) => item as Map<String, dynamic>).toList();
     } catch (e) {
+      // ApiClient converts DioException to String, so check the error string
+      final errorString = e.toString().toLowerCase();
+      
+      // Check if error is 403 Forbidden (user is not organizer)
+      if (errorString.contains('403') || 
+          errorString.contains('forbidden') || 
+          errorString.contains('status code: 403')) {
+        // Return empty list for non-organizers - this is expected behavior
+        return [];
+      }
+      
+      // For other errors, throw the exception
       throw Exception('Failed to get my events: $e');
     }
   }

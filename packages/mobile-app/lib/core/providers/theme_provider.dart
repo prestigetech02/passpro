@@ -33,71 +33,44 @@ class ThemeNotifier extends StateNotifier<ThemeState> {
   
   ThemeNotifier() : super(
     ThemeState(
-      themeModeOption: ThemeModeOption.system,
-      themeMode: ThemeMode.system,
+      themeModeOption: ThemeModeOption.light,
+      themeMode: ThemeMode.light,
     ),
   ) {
-    _loadThemeMode();
+    // Force light mode - dark mode disabled
+    _forceLightMode();
   }
 
-  Future<void> _loadThemeMode() async {
+  Future<void> _forceLightMode() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final savedMode = prefs.getString(_themeModeKey);
+      // Save light mode preference
+      await prefs.setString(_themeModeKey, 'light');
       
-      ThemeModeOption modeOption;
-      ThemeMode mode;
-      
-      if (savedMode == 'light') {
-        modeOption = ThemeModeOption.light;
-        mode = ThemeMode.light;
-      } else if (savedMode == 'dark') {
-        modeOption = ThemeModeOption.dark;
-        mode = ThemeMode.dark;
-      } else {
-        modeOption = ThemeModeOption.system;
-        mode = ThemeMode.system;
-      }
-      
+      // Always use light mode
       state = ThemeState(
-        themeModeOption: modeOption,
-        themeMode: mode,
+        themeModeOption: ThemeModeOption.light,
+        themeMode: ThemeMode.light,
       );
     } catch (e) {
-      // If loading fails, use system default
+      // If loading fails, use light mode as default
       state = ThemeState(
-        themeModeOption: ThemeModeOption.system,
-        themeMode: ThemeMode.system,
+        themeModeOption: ThemeModeOption.light,
+        themeMode: ThemeMode.light,
       );
     }
   }
 
   Future<void> setThemeMode(ThemeModeOption modeOption) async {
+    // Dark mode and system defaults are disabled - always force light mode
     try {
       final prefs = await SharedPreferences.getInstance();
-      String modeString;
-      ThemeMode mode;
+      await prefs.setString(_themeModeKey, 'light');
       
-      switch (modeOption) {
-        case ThemeModeOption.light:
-          modeString = 'light';
-          mode = ThemeMode.light;
-          break;
-        case ThemeModeOption.dark:
-          modeString = 'dark';
-          mode = ThemeMode.dark;
-          break;
-        case ThemeModeOption.system:
-          modeString = 'system';
-          mode = ThemeMode.system;
-          break;
-      }
-      
-      await prefs.setString(_themeModeKey, modeString);
-      
+      // Always use light mode regardless of requested mode
       state = ThemeState(
-        themeModeOption: modeOption,
-        themeMode: mode,
+        themeModeOption: ThemeModeOption.light,
+        themeMode: ThemeMode.light,
       );
     } catch (e) {
       // Handle error silently or show a message

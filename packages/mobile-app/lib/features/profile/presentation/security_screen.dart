@@ -9,6 +9,8 @@ import 'package:mobile_app/core/providers/user_provider.dart';
 import 'package:mobile_app/features/profile/presentation/screens/change_password_screen.dart';
 import 'package:mobile_app/features/profile/presentation/screens/two_factor_setup_screen.dart';
 import 'package:mobile_app/features/profile/presentation/screens/two_factor_verify_screen.dart';
+import 'package:mobile_app/features/profile/presentation/screens/transaction_pin_setup_screen.dart';
+import 'package:mobile_app/core/services/transaction_pin_service.dart';
 
 class SecurityScreen extends ConsumerStatefulWidget {
   const SecurityScreen({super.key});
@@ -19,6 +21,7 @@ class SecurityScreen extends ConsumerStatefulWidget {
 
 class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   final BiometricService _biometricService = BiometricService();
+  final TransactionPinService _pinService = TransactionPinService();
   bool _biometricEnabled = false;
   bool _biometricAvailable = false;
   String _biometricTypeName = 'Biometric';
@@ -27,6 +30,8 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   bool _isLoadingBiometric = false;
   bool _isLoadingTwoFactor = false;
   bool _isLoadingLoginAlerts = false;
+  bool _transactionPinSet = false;
+  bool _isLoadingPinStatus = true;
 
   @override
   void initState() {
@@ -35,6 +40,25 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     _loadBiometricPreference();
     _loadTwoFactorPreference();
     _loadLoginAlertsPreference();
+    _loadTransactionPinStatus();
+  }
+
+  Future<void> _loadTransactionPinStatus() async {
+    try {
+      final isSet = await _pinService.isPinSet();
+      if (mounted) {
+        setState(() {
+          _transactionPinSet = isSet;
+          _isLoadingPinStatus = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingPinStatus = false;
+        });
+      }
+    }
   }
 
   Future<void> _loadLoginAlertsPreference() async {
@@ -92,41 +116,24 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFDFDFE),
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppTheme.textPrimary),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Security',
+          style: AppTheme.heading3.copyWith(
+            color: AppTheme.textPrimary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
       body: Column(
         children: [
-          // Header
-          Container(
-            padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 16,
-              left: 24,
-              right: 24,
-              bottom: 20,
-            ),
-            decoration: const BoxDecoration(
-              color: Color(0xFFFFE5D9), // Light peach/orange background
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(24),
-                bottomRight: Radius.circular(24),
-              ),
-            ),
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back),
-                  color: AppTheme.textPrimary,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                Text(
-                  'Security',
-                  style: AppTheme.heading3.copyWith(
-                    color: AppTheme.textPrimary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
           // Content
           Expanded(
             child: SingleChildScrollView(
@@ -148,6 +155,53 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                               builder: (context) => const ChangePasswordScreen(),
                             ),
                           );
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  // Transaction PIN Section
+                  _buildSecuritySection(
+                    title: 'Transaction PIN',
+                    items: [
+                      _SecurityItem(
+                        icon: Icons.pin_outlined,
+                        title: _transactionPinSet ? 'Change Transaction PIN' : 'Set Transaction PIN',
+                        subtitle: _isLoadingPinStatus
+                            ? 'Loading...'
+                            : _transactionPinSet
+                                ? 'Update your transaction PIN'
+                                : 'Set a PIN to authorize transactions',
+                        trailing: _isLoadingPinStatus
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Icon(
+                                _transactionPinSet ? Icons.check_circle : Icons.arrow_forward_ios,
+                                color: _transactionPinSet 
+                                    ? AppTheme.successColor 
+                                    : AppTheme.textSecondary.withOpacity(0.5),
+                                size: 20,
+                              ),
+                        onTap: () async {
+                          final result = await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => TransactionPinSetupScreen(
+                                isChangingPin: _transactionPinSet,
+                                onPinSet: () {
+                                  _loadTransactionPinStatus();
+                                },
+                              ),
+                            ),
+                          );
+                          if (result == true && mounted) {
+                            await _loadTransactionPinStatus();
+                          }
                         },
                       ),
                     ],
@@ -238,19 +292,6 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
                         onTap: !_isLoadingLoginAlerts
                             ? () => _handleLoginAlertsToggle(!_loginAlertsEnabled)
                             : () {},
-                      ),
-                      _SecurityItem(
-                        icon: Icons.devices_outlined,
-                        title: 'Session Management',
-                        subtitle: 'Manage active sessions and devices',
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          color: AppTheme.textSecondary.withOpacity(0.5),
-                          size: 24,
-                        ),
-                        onTap: () {
-                          _showSessionManagementDialog(context);
-                        },
                       ),
                     ],
                   ),
@@ -626,72 +667,6 @@ class _SecurityScreenState extends ConsumerState<SecurityScreen> {
     }
   }
 
-  void _showSessionManagementDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? AppTheme.darkSurfaceColor
-            : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        title: Text(
-          'Active Sessions',
-          style: AppTheme.heading3.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Current Device',
-                style: AppTheme.bodyMedium.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'iPhone 14 Pro • iOS 17.0\nLast active: Just now',
-                style: AppTheme.bodySmall.copyWith(
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Other Devices',
-                style: AppTheme.bodyMedium.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'No other active sessions',
-                style: AppTheme.bodySmall.copyWith(
-                  color: AppTheme.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(
-              'Close',
-              style: AppTheme.bodyMedium.copyWith(
-                color: AppTheme.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Future<void> _showLogoutAllDialog(BuildContext context) async {
     final confirmed = await showDialog<bool>(

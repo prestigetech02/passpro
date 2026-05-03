@@ -39,6 +39,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       '/notifications': 'Notifications',
       '/support-tickets': 'Support Tickets',
       '/settings': 'Settings',
+      '/settings/platform-fees': 'Platform Fees Configuration',
     };
 
     // Check for exact match first

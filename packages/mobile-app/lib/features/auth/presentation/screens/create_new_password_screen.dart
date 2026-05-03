@@ -5,6 +5,7 @@ import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/core/constants/app_constants.dart';
 import 'package:mobile_app/features/auth/presentation/widgets/auth_text_field.dart';
 import 'package:mobile_app/shared/widgets/widgets.dart';
+import 'package:mobile_app/shared/widgets/minimal_toast.dart';
 import 'package:mobile_app/core/providers/api_client_provider.dart';
 import 'package:mobile_app/features/auth/presentation/screens/login_screen.dart';
 
@@ -55,14 +56,10 @@ class _CreateNewPasswordScreenState extends ConsumerState<CreateNewPasswordScree
         );
 
         if (response['success'] == true && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                response['message'] ?? 'Password reset successfully',
-              ),
-              backgroundColor: AppTheme.successColor,
-              duration: const Duration(seconds: 2),
-            ),
+          MinimalToast.showSuccess(
+            context,
+            message: response['message'] ?? 'Password reset successfully',
+            position: ToastPosition.center,
           );
           // Navigate to login screen after short delay
           Future.delayed(const Duration(seconds: 1), () {
@@ -74,14 +71,10 @@ class _CreateNewPasswordScreenState extends ConsumerState<CreateNewPasswordScree
             }
           });
         } else if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                response['message'] ?? 'Failed to reset password',
-              ),
-              backgroundColor: AppTheme.errorColor,
-              duration: const Duration(seconds: 3),
-            ),
+          MinimalToast.showError(
+            context,
+            message: response['message'] ?? 'Failed to reset password',
+            position: ToastPosition.center,
           );
         }
       } catch (e) {
@@ -89,12 +82,10 @@ class _CreateNewPasswordScreenState extends ConsumerState<CreateNewPasswordScree
           final errorMessage = e is String
               ? e
               : 'Network error. Please check your connection.';
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMessage),
-              backgroundColor: AppTheme.errorColor,
-              duration: const Duration(seconds: 3),
-            ),
+          MinimalToast.showError(
+            context,
+            message: errorMessage,
+            position: ToastPosition.center,
           );
         }
       } finally {

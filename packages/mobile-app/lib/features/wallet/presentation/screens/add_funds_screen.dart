@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_app/core/theme/app_theme.dart';
 import 'package:mobile_app/core/services/wallet_service.dart';
 import 'package:mobile_app/core/providers/points_provider.dart';
+import 'package:mobile_app/core/services/transaction_pin_service.dart';
+import 'package:mobile_app/features/profile/presentation/screens/transaction_pin_setup_screen.dart';
+import 'package:mobile_app/features/profile/presentation/screens/transaction_pin_entry_screen.dart';
 import 'package:mobile_app/shared/widgets/minimal_toast.dart';
 import 'package:mobile_app/features/payments/presentation/screens/payment_webview_screen.dart';
 import 'package:mobile_app/features/payments/presentation/widgets/payment_gateway_bottom_sheet.dart';
@@ -20,6 +23,7 @@ class AddFundsScreen extends ConsumerStatefulWidget {
 
 class _AddFundsScreenState extends ConsumerState<AddFundsScreen> {
   final WalletService _walletService = WalletService();
+  final TransactionPinService _pinService = TransactionPinService();
   final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
 
@@ -43,6 +47,78 @@ class _AddFundsScreenState extends ConsumerState<AddFundsScreen> {
 
   String _formatAmount(double amount) {
     return NumberFormat('#,##0').format(amount);
+  }
+
+  Future<bool> _verifyTransactionPin() async {
+    // Check if PIN is set
+    final isPinSet = await _pinService.isPinSet();
+    
+    if (!isPinSet) {
+      // Prompt user to set PIN
+      final shouldSetPin = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text('Transaction PIN Required'),
+          content: const Text(
+            'You need to set a transaction PIN to convert PassPoints to wallet balance. '
+            'This PIN will be required for all future transactions.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: AppTheme.textSecondary),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primaryColor,
+              ),
+              child: const Text('Set PIN'),
+            ),
+          ],
+        ),
+      );
+
+      if (shouldSetPin == true) {
+        // Navigate to PIN setup screen
+        final pinSet = await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const TransactionPinSetupScreen(),
+          ),
+        );
+
+        if (pinSet != true) {
+          // User didn't complete PIN setup
+          MinimalToast.showError(
+            context,
+            message: 'Transaction PIN is required to proceed',
+          );
+          return false;
+        }
+      } else {
+        // User cancelled
+        return false;
+      }
+    }
+
+    // Verify PIN
+    final pinVerified = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TransactionPinEntryScreen(
+          title: 'Authorize Points Conversion',
+          subtitle: 'Enter your transaction PIN to proceed',
+        ),
+      ),
+    );
+
+    return pinVerified == true;
   }
 
   void _showPaymentGatewayBottomSheet() {
@@ -83,6 +159,15 @@ class _AddFundsScreenState extends ConsumerState<AddFundsScreen> {
 
       // Handle PassPoints conversion
       if (provider == 'passpoints') {
+        // Check and verify transaction PIN
+        final pinVerified = await _verifyTransactionPin();
+        if (!pinVerified) {
+          setState(() {
+            _isLoading = false;
+          });
+          return; // User cancelled or PIN verification failed
+        }
+
         await _walletService.convertPointsToWallet(amount: amount);
         
         setState(() {

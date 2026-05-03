@@ -3,11 +3,11 @@ import 'package:flutter/foundation.dart';
 
 class AppConstants {
   // API Configuration
-  static const String productionBaseUrl = 'https://ticket.a-shopper.com';
+  static const String productionBaseUrl = 'https://api.passproafrica.com.ng';
   
   // Development URLs
   static const bool usePhysicalDevice = false;
-  static const String physicalDeviceIp = '192.168.0.178';
+  static const String physicalDeviceIp = '192.168.1.100';
   
   static String get baseUrl {
     if (kReleaseMode) {
