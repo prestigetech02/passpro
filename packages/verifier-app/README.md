@@ -10,7 +10,7 @@ flutter pub get
 ```
 
 2. Set up environment variables:
-   - API_BASE_URL=http://localhost:3000
+   - API_BASE_URL=http://localhost:8000
 
 3. Run the app:
 ```bash

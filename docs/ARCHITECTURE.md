@@ -5,9 +5,9 @@
 ```
 passpro/
 ├── packages/
-│   ├── shared/              # Shared TypeScript types, utils, constants
-│   ├── backend/             # Node.js/Express API server
+│   ├── backend-laravel/     # Laravel API server
 │   ├── admin-frontend/      # Next.js admin dashboard
+│   ├── landing-page/        # Vite/React marketing site
 │   ├── mobile-app/          # Flutter app for users
 │   └── verifier-app/        # Flutter app for ticket verification
 ├── .github/workflows/       # CI/CD pipelines
@@ -18,12 +18,10 @@ passpro/
 ## Tech Stack
 
 ### Backend
-- **Runtime**: Node.js 18+
-- **Framework**: Express.js
-- **Language**: TypeScript
+- **Framework**: Laravel 12
+- **Language**: PHP 8.2+
 - **Database**: MySQL
-- **Real-time**: Socket.io
-- **Authentication**: JWT + OAuth (Google, Apple)
+- **Authentication**: Laravel Sanctum + OAuth (Google)
 - **Payment**: Flutterwave, Paystack
 - **Push Notifications**: Firebase Cloud Messaging (FCM)
 - **Storage**: Cloudinary
@@ -201,7 +199,7 @@ Components that can be shared across:
 3. Set up database
 4. Run migrations
 5. Start development servers:
-   - Backend: `npm run dev:backend`
+   - Backend: `npm run dev:backend` (Laravel on port 8000)
    - Admin: `npm run dev:admin`
    - Mobile: `flutter run` (from packages/mobile-app)
    - Verifier: `flutter run` (from packages/verifier-app)

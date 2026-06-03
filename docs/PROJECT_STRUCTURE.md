@@ -6,7 +6,8 @@
 passpro/
 ├── .github/
 │   └── workflows/
-│       ├── backend.yml          # Backend CI/CD
+│       ├── backend.yml          # (removed — replaced by backend-laravel.yml)
+│       ├── backend-laravel.yml  # Laravel backend CI
 │       ├── admin.yml            # Admin frontend CI/CD
 │       └── mobile.yml           # Mobile apps CI/CD
 │
@@ -15,38 +16,18 @@ passpro/
 │   └── SETUP.md                 # Setup guide
 │
 ├── packages/
-│   ├── shared/                  # Shared TypeScript package
-│   │   ├── src/
-│   │   │   ├── types/           # Shared types/interfaces
-│   │   │   ├── utils/           # Shared utilities
-│   │   │   ├── constants/       # Shared constants
-│   │   │   ├── components/      # Shared components (placeholder)
-│   │   │   └── index.ts
-│   │   ├── package.json
-│   │   ├── tsconfig.json
+│   ├── backend-laravel/         # Laravel API
+│   │   ├── app/
+│   │   │   ├── Http/Controllers/
+│   │   │   ├── Models/
+│   │   │   └── Services/
+│   │   ├── routes/
+│   │   │   └── api.php
+│   │   ├── database/
+│   │   ├── composer.json
 │   │   └── README.md
 │   │
-│   ├── backend/                 # Node.js/Express API
-│   │   ├── src/
-│   │   │   ├── config/          # Configuration files
-│   │   │   │   ├── database.ts  # MySQL connection
-│   │   │   │   └── index.ts     # App config
-│   │   │   ├── controllers/     # Route controllers (to be created)
-│   │   │   ├── services/        # Business logic
-│   │   │   │   ├── qrCodeService.ts
-│   │   │   │   └── fraudPreventionService.ts
-│   │   │   ├── models/          # Database models (to be created)
-│   │   │   ├── middleware/      # Express middleware
-│   │   │   │   └── auth.ts      # Authentication middleware
-│   │   │   ├── routes/          # API routes (to be created)
-│   │   │   ├── utils/           # Utilities (to be created)
-│   │   │   ├── socket/          # Socket.io handlers (to be created)
-│   │   │   └── server.ts        # Entry point
-│   │   ├── package.json
-│   │   ├── tsconfig.json
-│   │   ├── .env.example
-│   │   └── README.md
-│   │
+│   ├── landing-page/            # Vite/React marketing site
 │   ├── admin-frontend/          # Next.js admin dashboard
 │   │   ├── src/
 │   │   │   ├── app/             # Next.js app router
@@ -123,21 +104,21 @@ passpro/
 
 ### ✅ Setup Complete
 - Monorepo structure with npm workspaces
-- Backend API server (Node.js/Express/TypeScript)
+- Backend API server (Laravel/PHP)
 - Admin frontend (Next.js/React/TypeScript)
+- Landing page (Vite/React/TypeScript)
 - Mobile app (Flutter/Dart with Riverpod)
 - Verifier app (Flutter/Dart)
-- Shared package (TypeScript types, utils, constants)
 - CI/CD workflows (GitHub Actions)
 - Environment variable templates
 - Documentation
 
 ### ✅ Core Services
-- QR Code Service (dynamic QR with auto-refresh)
-- Fraud Prevention Service (offline validation, duplicate detection)
-- Authentication Middleware (JWT)
+- Authentication (Laravel Sanctum)
 - Database Configuration (MySQL)
-- Socket.io Setup (real-time)
+- Payment Integration (Paystack, Flutterwave)
+- FCM Push Notifications
+- QR Code & Fraud Prevention Services
 
 ### 🔨 To Be Implemented
 - API Routes (controllers, routes)
@@ -197,9 +178,9 @@ passpro/
 # Install all dependencies
 npm run install:all
 
-# Backend
-cd packages/backend
-npm run dev
+# Backend (Laravel)
+cd packages/backend-laravel
+php artisan serve
 
 # Admin Frontend
 cd packages/admin-frontend

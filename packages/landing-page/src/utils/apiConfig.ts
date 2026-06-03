@@ -3,8 +3,8 @@
  * 
  * This utility automatically detects the environment and sets the correct API base URL:
  * - Production: Uses production API URL
- * - Development (localhost): Uses localhost:5000
- * - Development (network access): Uses the same hostname with port 5000
+ * - Development (localhost): Uses localhost:8000
+ * - Development (network access): Uses the same hostname with port 8000
  * 
  * This allows the app to work correctly when accessed from other devices on the network
  * via the public IP address.
@@ -26,12 +26,12 @@ export const getApiBaseUrl = (): string => {
   
   // If accessing from localhost/127.0.0.1, use localhost for API
   if (hostname === 'localhost' || hostname === '127.0.0.1') {
-    return 'http://localhost:5000/api/v1'
+    return 'http://localhost:8000/api/v1'
   }
   
   // If accessing from network IP (e.g., 192.168.1.100:3001), use that IP for API
   // This allows other devices on the network to connect to the backend
-  return `http://${hostname}:5000/api/v1`
+  return `http://${hostname}:8000/api/v1`
 }
 
 // Export the configured API base URL

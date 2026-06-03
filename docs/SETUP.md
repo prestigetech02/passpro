@@ -4,6 +4,7 @@
 
 - Node.js >= 18.0.0
 - npm >= 9.0.0
+- PHP >= 8.2 and Composer
 - Flutter SDK >= 3.0.0
 - MySQL >= 8.0
 - Git
@@ -23,15 +24,21 @@ cd passpro
 npm install
 ```
 
-#### Backend
+#### Backend (Laravel)
 ```bash
-cd packages/backend
-npm install
+cd packages/backend-laravel
+composer install
 ```
 
 #### Admin Frontend
 ```bash
 cd packages/admin-frontend
+npm install
+```
+
+#### Landing Page
+```bash
+cd packages/landing-page
 npm install
 ```
 
@@ -47,45 +54,35 @@ cd packages/verifier-app
 flutter pub get
 ```
 
-#### Shared Package
+Or install everything from the root:
 ```bash
-cd packages/shared
-npm install
-npm run build
+npm run install:all
+npm run install:backend
 ```
 
 ### 3. Environment Variables
 
-#### Backend
+#### Backend (Laravel)
 ```bash
-cd packages/backend
-cp .env.example .env
+cd packages/backend-laravel
+cp env.template .env
+php artisan key:generate
 # Edit .env with your configuration
 ```
 
-Required variables:
-- Database credentials
-- JWT secrets
-- OAuth credentials
-- Flutterwave keys
-- Cloudinary credentials
-- Zepto Mail API key
+Required variables include database credentials, payment gateway keys, Cloudinary, Firebase, and mail settings. See `packages/backend-laravel/README.md`.
 
 #### Admin Frontend
-```bash
-cd packages/admin-frontend
-cp .env.example .env.local
-# Edit .env.local
-```
+Set `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1` in `.env.local` for local development.
 
 #### Mobile App
-Create `.env` file or use `--dart-define`:
+Uses `lib/core/constants/app_constants.dart` by default. For a physical device:
 ```bash
-flutter run --dart-define=API_BASE_URL=http://localhost:3000
+flutter run --dart-define=USE_PHYSICAL_DEVICE=true --dart-define=PHYSICAL_DEVICE_IP=192.168.1.100
 ```
 
 #### Verifier App
-Similar to mobile app
+Points to `http://localhost:8000` in debug mode (iOS) or `http://10.0.2.2:8000` (Android emulator).
 
 ### 4. Database Setup
 
@@ -94,22 +91,27 @@ Similar to mobile app
 mysql -u root -p
 CREATE DATABASE passpro_db;
 
-# Run migrations (when available)
-cd packages/backend
-npm run migrate
+# Run migrations
+cd packages/backend-laravel
+php artisan migrate
 ```
 
 ### 5. Start Development Servers
 
 #### Backend
 ```bash
-cd packages/backend
-npm run dev
+npm run dev:backend
+# API available at http://localhost:8000/api/v1
 ```
 
 #### Admin Frontend
 ```bash
-cd packages/admin-frontend
+npm run dev:admin
+```
+
+#### Landing Page
+```bash
+cd packages/landing-page
 npm run dev
 ```
 
@@ -128,70 +130,17 @@ flutter run
 ## Development Commands
 
 ### Root Level
-- `npm run install:all` - Install all dependencies
-- `npm run dev:backend` - Start backend server
+- `npm run install:all` - Install JS and Flutter dependencies
+- `npm run install:backend` - Install Laravel Composer dependencies
+- `npm run dev:backend` - Start Laravel API server
 - `npm run dev:admin` - Start admin frontend
 
-### Backend
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm test` - Run tests
-- `npm run lint` - Run linter
-- `npm run migrate` - Run database migrations
+### Backend (Laravel)
+- `php artisan serve` - Start development server
+- `php artisan migrate` - Run database migrations
+- `php artisan test` - Run tests
 
 ### Admin Frontend
 - `npm run dev` - Start development server
 - `npm run build` - Build for production
-- `npm run start` - Start production server
 - `npm run lint` - Run linter
-- `npm run type-check` - Type check
-
-### Mobile App
-- `flutter pub get` - Install dependencies
-- `flutter run` - Run app
-- `flutter analyze` - Analyze code
-- `flutter test` - Run tests
-- `flutter build apk` - Build Android APK
-- `flutter build ios` - Build iOS app
-
-### Verifier App
-- Same commands as mobile app
-
-## Troubleshooting
-
-### Node Modules Issues
-```bash
-# Clear and reinstall
-rm -rf node_modules package-lock.json
-npm install
-```
-
-### Flutter Issues
-```bash
-# Clean and rebuild
-flutter clean
-flutter pub get
-flutter run
-```
-
-### Database Connection Issues
-- Verify MySQL is running
-- Check database credentials in `.env`
-- Ensure database exists
-
-### Port Conflicts
-- Backend: Change `PORT` in `.env`
-- Admin: Change port in `package.json` scripts
-- Mobile/Verifier: Use different devices/emulators
-
-## Next Steps
-
-1. Set up authentication endpoints
-2. Create database models
-3. Implement API routes
-4. Build UI screens
-5. Set up real-time features
-6. Integrate payment gateway
-7. Implement fraud prevention
-8. Add gamification features
-

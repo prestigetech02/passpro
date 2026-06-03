@@ -1,16 +1,16 @@
 # Passpro - Event Ticketing Platform
 
-A full-stack event ticketing platform built with Node.js, Flutter, and Next.js.
+A full-stack event ticketing platform built with Laravel, Flutter, and Next.js.
 
 ## 🏗️ Project Structure
 
 This is a monorepo containing:
 
-- **backend/** - Node.js/Express API server
+- **backend-laravel/** - Laravel API server
 - **admin-frontend/** - Next.js admin dashboard
-- **mobile-app/** - Flutter mobile app for users
+- **landing-page/** - Vite/React marketing site and web organizer dashboard
+- **mobile-app/** - Flutter mobile app for users and organizers
 - **verifier-app/** - Flutter mobile app for ticket verification
-- **shared/** - Shared types, utilities, and reusable components
 
 ## 🚀 Getting Started
 
@@ -18,6 +18,7 @@ This is a monorepo containing:
 
 - Node.js >= 18.0.0
 - npm >= 9.0.0
+- PHP >= 8.2 and Composer
 - Flutter SDK >= 3.0.0
 - MySQL >= 8.0
 - Git
@@ -33,22 +34,32 @@ cd passpro
 2. Install all dependencies:
 ```bash
 npm run install:all
+npm run install:backend
 ```
 
 3. Set up environment variables:
-   - Copy `.env.example` files in each package and configure them
+   - Copy `packages/backend-laravel/env.template` to `packages/backend-laravel/.env` and configure it
    - See individual package READMEs for specific configuration
 
 4. Set up the database:
    - Create MySQL database
-   - Run migrations (instructions in backend README)
+   - Run migrations: `cd packages/backend-laravel && php artisan migrate`
+
+### Deployment
+
+Before staging or production deploy, see:
+
+- [DEPLOY_ENV_MATRIX.md](./DEPLOY_ENV_MATRIX.md) — all environment variables per package
+- [STAGING_SETUP.md](./STAGING_SETUP.md) — staging stack setup guide
+- [WEBHOOK_TESTING.md](./WEBHOOK_TESTING.md) — payment webhook verification
+- `scripts/verify-p0-deployment.ps1` — automated smoke tests
 
 ### Development
 
 Run all services in development mode:
 
 ```bash
-# Backend API
+# Backend API (Laravel, port 8000)
 npm run dev:backend
 
 # Admin Frontend
@@ -63,20 +74,20 @@ flutter run
 
 ## 📦 Packages
 
-### Backend
-Node.js/Express API with TypeScript, MySQL, Socket.io for real-time features.
+### Backend (Laravel)
+Laravel API with Sanctum auth, MySQL, FCM, Paystack/Flutterwave, and Cloudinary.
 
 ### Admin Frontend
 Next.js admin dashboard for managing events, users, and platform settings.
 
+### Landing Page
+Public marketing site and web dashboard for organizers.
+
 ### Mobile App
-Flutter app for event attendees - browse events, purchase tickets, join chat rooms.
+Flutter app for event attendees and organizers — browse events, purchase tickets, manage events, wallet, and chat.
 
 ### Verifier App
-Flutter app for event organizers/staff - verify tickets with dynamic QR codes and offline validation.
-
-### Shared
-Shared TypeScript types, utilities, and reusable components.
+Flutter app for event organizers/staff — verify tickets with dynamic QR codes and offline validation.
 
 ## 🔐 Features
 
@@ -95,11 +106,12 @@ Shared TypeScript types, utilities, and reusable components.
 
 ## 🛠️ Tech Stack
 
-- **Backend**: Node.js, Express, TypeScript, MySQL, Socket.io
+- **Backend**: Laravel, PHP, MySQL, Sanctum
 - **Admin**: Next.js, React, TypeScript
+- **Landing**: Vite, React, TypeScript
 - **Mobile**: Flutter, Dart, Riverpod
 - **Database**: MySQL
-- **Authentication**: JWT, OAuth
+- **Authentication**: Sanctum, OAuth
 - **Payment**: Flutterwave, Paystack
 - **Push Notifications**: Firebase Cloud Messaging (FCM)
 - **Storage**: Cloudinary
@@ -109,4 +121,3 @@ Shared TypeScript types, utilities, and reusable components.
 ## 📝 License
 
 ISC
-

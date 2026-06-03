@@ -12,7 +12,7 @@ const getBaseURL = () => {
   }
   
   // Default fallback for development
-  return 'http://localhost:5000/api/v1';
+  return 'http://localhost:8000/api/v1';
 };
 
 const api = axios.create({

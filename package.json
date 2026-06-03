@@ -9,8 +9,10 @@
   "scripts": {
     "install:all": "npm install && npm run install:admin && npm run install:mobile && npm run install:verifier",
     "install:admin": "cd packages/admin-frontend && npm install",
+    "install:backend": "cd packages/backend-laravel && composer install",
     "install:mobile": "cd packages/mobile-app && flutter pub get",
     "install:verifier": "cd packages/verifier-app && flutter pub get",
+    "dev:backend": "cd packages/backend-laravel && php artisan serve",
     "dev:admin": "cd packages/admin-frontend && npm run dev",
     "build:admin": "cd packages/admin-frontend && npm run build",
     "test:admin": "cd packages/admin-frontend && npm test"

@@ -1,5 +1,7 @@
 # PassPro Backend & Frontend Analysis
 
+> **Note:** The Node.js/Express backend (`packages/backend`) has been removed. The API now lives in `packages/backend-laravel`. Route paths below remain valid at `/api/v1/*`.
+
 ## 📋 Overview
 This document outlines what's implemented on the backend, what features exist on the frontend, and what's missing on the backend.
 

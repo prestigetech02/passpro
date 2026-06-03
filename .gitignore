@@ -82,3 +82,20 @@ tmp/
 temp/
 *.tmp
 
+# Laravel backend (packages/backend-laravel)
+packages/backend-laravel/vendor/
+packages/backend-laravel/node_modules/
+packages/backend-laravel/.env
+packages/backend-laravel/.env.*
+!packages/backend-laravel/.env.example
+!packages/backend-laravel/env.template
+!packages/backend-laravel/env.staging.template
+packages/backend-laravel/storage/*.key
+packages/backend-laravel/storage/app/firebase-credentials.json
+packages/backend-laravel/storage/app/firebase/
+packages/backend-laravel/public/hot
+packages/backend-laravel/public/storage
+packages/backend-laravel/bootstrap/cache/*.php
+packages/backend-laravel/.phpunit.cache
+packages/backend-laravel/.phpunit.result.cache
+

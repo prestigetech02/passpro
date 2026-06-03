@@ -46,15 +46,15 @@ The build files have been updated to include Google Services plugin. Make sure:
 ### 3.2 Add to Backend
 
 **Option 1: File Path (Recommended for local development)**
-1. Place the JSON file in `packages/backend/` directory
-2. Add to `packages/backend/.env`:
+1. Place the JSON file in `packages/backend-laravel/` directory (or configure path in `.env`)
+2. Add to `packages/backend-laravel/.env`:
 ```env
 FCM_SERVICE_ACCOUNT_PATH=./serviceAccountKey.json
 ```
 
 **Option 2: JSON String (Recommended for production)**
 1. Convert the JSON file to a single-line string (remove all newlines)
-2. Add to `packages/backend/.env`:
+2. Add to `packages/backend-laravel/.env`:
 ```env
 FCM_SERVICE_ACCOUNT={"type":"service_account","project_id":"your-project-id",...}
 ```

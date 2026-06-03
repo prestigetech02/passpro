@@ -29,7 +29,7 @@
 
 ### Step 4: Configure Backend
 
-**Create or update `packages/backend/.env`:**
+**Create or update `packages/backend-laravel/.env`:**
 
 ```env
 # Option 1: File path (for local development)
@@ -39,7 +39,7 @@ FCM_SERVICE_ACCOUNT_PATH=./serviceAccountKey.json
 # FCM_SERVICE_ACCOUNT={"type":"service_account","project_id":"...","private_key":"..."}
 ```
 
-**Place the service account JSON file in:** `packages/backend/serviceAccountKey.json`
+**Place the service account JSON file in:** `packages/backend-laravel/storage/app/firebase/serviceAccountKey.json` (or configure path in `.env`)
 
 ### Step 5: Test It!
 
@@ -57,8 +57,8 @@ FCM_SERVICE_ACCOUNT_PATH=./serviceAccountKey.json
 
 3. **Start backend:**
    ```bash
-   cd packages/backend
-   npm start
+   cd packages/backend-laravel
+   php artisan serve
    ```
 
 4. **Check backend logs for:**

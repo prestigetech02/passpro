@@ -4,19 +4,19 @@
 
 ### Option 1: Using npx (No Installation Required - Recommended)
 ```powershell
-npx ngrok http 3000
+npx ngrok http 8000
 ```
 
 ### Option 2: Download and Install
 1. Go to https://ngrok.com/download
 2. Download for Windows
 3. Extract ngrok.exe to a folder in your PATH (or current directory)
-4. Run: `ngrok http 3000`
+4. Run: `ngrok http 8000`
 
 ### Option 3: Using Chocolatey (if installed)
 ```powershell
 choco install ngrok
-ngrok http 3000
+ngrok http 8000
 ```
 
 ## After Starting Ngrok:
@@ -30,12 +30,12 @@ ngrok http 3000
 - The ngrok URL changes each time you restart (unless you have a paid account)
 - You need to update Paystack webhook URL each time ngrok restarts
 - Keep the terminal with ngrok running while testing
-- Make sure your backend is running on port 3000
+- Make sure your backend is running on port 8000
 
 ## Testing:
 
-1. Start your backend: `cd packages/backend && npm start`
-2. Start ngrok: `ngrok http 3000`
+1. Start your backend: `cd packages/backend-laravel && php artisan serve`
+2. Start ngrok: `ngrok http 8000`
 3. Copy the HTTPS URL from ngrok
 4. Update Paystack webhook URL
 5. Make a test payment

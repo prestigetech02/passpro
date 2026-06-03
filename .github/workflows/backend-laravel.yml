@@ -1,0 +1,34 @@
+name: Backend Laravel CI
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'packages/backend-laravel/**'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'packages/backend-laravel/**'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, xml, curl, pdo_mysql
+
+      - name: Install Composer dependencies
+        run: |
+          cd packages/backend-laravel
+          composer install --no-interaction --prefer-dist --no-dev
+
+      - name: Validate composer.json
+        run: |
+          cd packages/backend-laravel
+          composer validate --strict

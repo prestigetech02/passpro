@@ -422,7 +422,7 @@ export default function BookingDetailPage() {
                 </button>
               )}
               <a
-                href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1'}/bookings/${bookingId}/download`}
+                href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1'}/bookings/${bookingId}/download`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-center block"

@@ -15,8 +15,8 @@ flutter pub get
 ```bash
 flutter run
 ```
-- **Android Emulator**: Automatically uses `http://10.0.2.2:5000`
-- **iOS Simulator**: Automatically uses `http://localhost:5000`
+- **Android Emulator**: Automatically uses `http://10.0.2.2:8000`
+- **iOS Simulator**: Automatically uses `http://localhost:8000`
 - No configuration needed!
 
 ### Running on Physical Device (Debug Mode)
@@ -33,7 +33,7 @@ Replace `192.168.1.100` with your actual IP address.
 
 **Optional**: If your backend runs on a different port:
 ```bash
-flutter run --dart-define=USE_PHYSICAL_DEVICE=true --dart-define=PHYSICAL_DEVICE_IP=192.168.1.100 --dart-define=LOCAL_BACKEND_PORT=3000
+flutter run --dart-define=USE_PHYSICAL_DEVICE=true --dart-define=PHYSICAL_DEVICE_IP=192.168.1.100 --dart-define=LOCAL_BACKEND_PORT=8000
 ```
 
 ### Building Release APK
